@@ -1,6 +1,7 @@
 name: Build TouchBridge
 on:
   push:
+    branches: [main, "build/**"]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -15,23 +16,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake g++-aarch64-linux-gnu zip
-      - run: cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++-aarch64-linux-gnu binutils-aarch64-linux-gnu zip
+      - run: cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++"
       - run: cmake --build build-arm64 --parallel
-      - name: Assemble developer kit (not a full game port)
+      - name: Verify static ARM64 artifact
         run: |
-          mkdir -p dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT
-          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/
-          cp config/apexracer.ini dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/
-          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/
-          cp docs/TEST_ON_R36S.md dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/README-TEST-ONLY.txt
-          chmod +x dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/run-touchbridge.sh
-          cd dist && zip -qr APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT.zip APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT
+          file build-arm64/darkz-touchbridge
+          aarch64-linux-gnu-readelf -l build-arm64/darkz-touchbridge | grep -q 'Requesting program interpreter' && { echo 'ERROR: dynamic ELF interpreter present'; exit 1; } || true
+          aarch64-linux-gnu-readelf -d build-arm64/darkz-touchbridge | grep NEEDED && { echo 'ERROR: dynamic dependencies present'; exit 1; } || true
+      - name: Assemble BUILD 001 developer package
+        run: |
+          mkdir -p dist/APEX-RACER-R36S-CONTROLS-BUILD001
+          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-CONTROLS-BUILD001/
+          cp config/apexracer.ini dist/APEX-RACER-R36S-CONTROLS-BUILD001/
+          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-CONTROLS-BUILD001/
+          cp README.md dist/APEX-RACER-R36S-CONTROLS-BUILD001/README.txt
+          chmod +x dist/APEX-RACER-R36S-CONTROLS-BUILD001/run-touchbridge.sh
+          cd dist && zip -qr APEX-RACER-R36S-CONTROLS-BUILD001.zip APEX-RACER-R36S-CONTROLS-BUILD001
       - uses: actions/upload-artifact@v4
         with:
-          name: APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT
-          path: dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: darkz-touchbridge-linux-aarch64-binary
-          path: build-arm64/darkz-touchbridge
+          name: APEX-RACER-R36S-CONTROLS-BUILD001
+          path: dist/APEX-RACER-R36S-CONTROLS-BUILD001.zip

@@ -1,28 +1,28 @@
-# APEX RACER — DARKZ R36S Edition
+# APEX RACER — DARKZ R36S Controls
+Independent controller/touch compatibility work for the existing Apex Racer port on R36S / ArkOS.
 
-Independent input compatibility work for the existing Apex Racer port on R36S / ArkOS (RK3326, 640x480).
+## Build 001 — input foundation
+- Uses evdev device-name discovery instead of assuming event3.
+- Reads actual analog-axis ranges through EVIOCGABS unless explicit ranges are configured.
+- Clamps pointer coordinates to the configured panel and supports axis inversion/deadzone.
+- Emits complete BTN_TOUCH / BTN_TOOL_FINGER and multitouch tracking-ID down/up lifecycles.
+- Adds configurable tap duration and double-tap separation.
+- Uses an explicitly named virtual direct touchscreen; no proprietary game files or loader are included.
 
-**Status:** initial repository bootstrap and TouchBridge prototype. The supplied port is reported to boot and render; this project targets its controls. No game APK, proprietary Unity assets, or third-party loader binaries are included.
-
-## Targets
-- Calibrated pointer coordinates and clamping to the 640x480 panel.
-- Physical gamepad to Linux virtual touchscreen events.
-- Configurable tap, double tap, hold, drag, and multi-contact design.
-- Per-game profiles, diagnostics, ARM64 CI artifacts.
-
-## Findings from the supplied archive
-- Unity 2021.3.16f1, IL2CPP, ARM64; Mali-G31 / OpenGL ES 3.2; SDL2; 640x480.
-- SDL detects GO-Super Gamepad (484b:1100).
-- Runtime log: native gamepad + GPTK; cursor on (right stick moves, R3 clicks); virtual pad off.
-- A click log includes screen=(611.6,597.6) for a 640x480 panel, while another logged touch coordinate is (305.8,398.4). Coordinate-space mismatch/clamping is a primary lead.
-- TouchControlsValue=Physical is persisted. GUI contract reports unavailable. These facts do not yet prove the game rejects all touch input.
-- FMOD5_Memory_GetStats missing-symbol errors are separate from input until evidence links them.
+## Important status
+This is an engineering build, not yet a verified game fix. The original loader's touch-input path must be confirmed on the R36S. Do not run the bridge at the same time as another input remapper until ownership is understood. Verify the physical button codes and /dev/uinput permissions on the target device.
 
 ## Build
-Native Linux: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-ARM64 build is provided by GitHub Actions.
+Linux native: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+ARM64 CI: GitHub Actions workflow `Build TouchBridge`.
 
-## Test carefully
-The prototype requires access to /dev/uinput and an explicit evdev gamepad path. Verify device capabilities and event codes on the actual ArkOS unit before running. Back up the original port. Do not start the bridge alongside another process that consumes the same controller until input ownership is understood.
-
-Apex Racer and its game data belong to their owners. Use your own lawful game copy. The original port's loader redistribution licence is unclear and is not redistributed here.
+## Roadmap
+002: device/event diagnostics and axis/button calibration.
+003: stable pointer and tap/hold/drag state machine.
+004: reliable double-tap and debounce tests.
+005: GPTK/native input ownership analysis.
+006: multi-contact touchscreen protocol.
+007: R36S/ArkOS compatibility and libc baseline.
+008: in-game mapping profiles and configurable layout.
+009: integration, regression and installation validation.
+010: final reproducible ZIP and on-device acceptance tests.
