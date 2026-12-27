@@ -15,10 +15,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake g++-aarch64-linux-gnu
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++-aarch64-linux-gnu zip
       - run: cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++
       - run: cmake --build build-arm64 --parallel
+      - name: Assemble developer kit (not a full game port)
+        run: |
+          mkdir -p dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT
+          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/
+          cp config/apexracer.ini dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/
+          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/
+          cp docs/TEST_ON_R36S.md dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/README-TEST-ONLY.txt
+          chmod +x dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT/run-touchbridge.sh
+          cd dist && zip -qr APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT.zip APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT
       - uses: actions/upload-artifact@v4
         with:
-          name: darkz-touchbridge-linux-aarch64
+          name: APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT
+          path: dist/APEX-RACER-R36S-TOUCHBRIDGE-DEVKIT.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darkz-touchbridge-linux-aarch64-binary
           path: build-arm64/darkz-touchbridge
