@@ -70,6 +70,7 @@ static bool hasEvent(int fd,unsigned type,unsigned code) {
 static std::string deviceName(int fd) {
     char name[256]{}; if(ioctl(fd,EVIOCGNAME(sizeof(name)),name)<0)return {}; return name;
 }
+#include "input_math.hpp"
 #include "diagnostics.hpp"
 static int openGamepad(const Config& c) {
     if(c.gamepad!="auto") {
@@ -136,14 +137,7 @@ public:
     }
     void release(){if(!down_)return;emit(EV_ABS,ABS_MT_SLOT,0);emit(EV_ABS,ABS_MT_TRACKING_ID,-1);emit(EV_KEY,BTN_TOUCH,0);emit(EV_KEY,BTN_TOOL_FINGER,0);sync();down_=false;}
 };
-static int mapAxis(int value,int minimum,int maximum,int extent,int deadzone,bool invert) {
-    if(maximum<=minimum)throw std::runtime_error("Invalid axis range");
-    const double center=(static_cast<double>(minimum)+maximum)/2.0;
-    if(std::abs(static_cast<double>(value)-center)<=deadzone)value=static_cast<int>(std::lround(center));
-    double t=std::clamp((static_cast<double>(value)-minimum)/(maximum-minimum),0.0,1.0);
-    if(invert)t=1.0-t;
-    return std::clamp(static_cast<int>(std::lround(t*(extent-1))),0,extent-1);
-}
+
 int main(int argc,char** argv) {
     if(argc==2&&std::string(argv[1])=="--list-devices")return listInputDevices();
     if((argc==3||argc==4)&&std::string(argv[1])=="--probe"){

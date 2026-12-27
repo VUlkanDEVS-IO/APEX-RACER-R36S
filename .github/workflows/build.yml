@@ -12,29 +12,30 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y cmake g++
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
   arm64:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y cmake g++-aarch64-linux-gnu binutils-aarch64-linux-gnu zip
-      - run: cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++"
+      - run: cmake -S . -B build-arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++" -DBUILD_TESTING=OFF
       - run: cmake --build build-arm64 --parallel
       - name: Verify static ARM64 artifact
         run: |
           file build-arm64/darkz-touchbridge
           aarch64-linux-gnu-readelf -l build-arm64/darkz-touchbridge | grep -q 'Requesting program interpreter' && { echo 'ERROR: dynamic ELF interpreter present'; exit 1; } || true
           aarch64-linux-gnu-readelf -d build-arm64/darkz-touchbridge | grep NEEDED && { echo 'ERROR: dynamic dependencies present'; exit 1; } || true
-      - name: Assemble BUILD 002 diagnostic package
+      - name: Assemble BUILD 003 diagnostic package
         run: |
-          mkdir -p dist/APEX-RACER-R36S-CONTROLS-BUILD002
-          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-CONTROLS-BUILD002/
-          cp config/apexracer.ini dist/APEX-RACER-R36S-CONTROLS-BUILD002/
-          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-CONTROLS-BUILD002/
-          cp README.md dist/APEX-RACER-R36S-CONTROLS-BUILD002/README.txt
-          cp docs/BUILD002_DIAGNOSTICS.md dist/APEX-RACER-R36S-CONTROLS-BUILD002/
-          chmod +x dist/APEX-RACER-R36S-CONTROLS-BUILD002/run-touchbridge.sh
-          cd dist && zip -qr APEX-RACER-R36S-CONTROLS-BUILD002.zip APEX-RACER-R36S-CONTROLS-BUILD002
+          mkdir -p dist/APEX-RACER-R36S-CONTROLS-BUILD003
+          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-CONTROLS-BUILD003/
+          cp config/apexracer.ini dist/APEX-RACER-R36S-CONTROLS-BUILD003/
+          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-CONTROLS-BUILD003/
+          cp README.md dist/APEX-RACER-R36S-CONTROLS-BUILD003/README.txt
+          cp docs/BUILD002_DIAGNOSTICS.md dist/APEX-RACER-R36S-CONTROLS-BUILD003/
+          chmod +x dist/APEX-RACER-R36S-CONTROLS-BUILD003/run-touchbridge.sh
+          cd dist && zip -qr APEX-RACER-R36S-CONTROLS-BUILD003.zip APEX-RACER-R36S-CONTROLS-BUILD003
       - uses: actions/upload-artifact@v4
         with:
-          name: APEX-RACER-R36S-CONTROLS-BUILD002
-          path: dist/APEX-RACER-R36S-CONTROLS-BUILD002.zip
+          name: APEX-RACER-R36S-CONTROLS-BUILD003
+          path: dist/APEX-RACER-R36S-CONTROLS-BUILD003.zip

@@ -14,15 +14,15 @@ Independent controller/touch compatibility work for the existing Apex Racer port
 - `--probe /dev/input/eventN [seconds]`: record raw key/axis events for calibration.
 - Diagnostics do not create a virtual touchscreen and open the selected controller read-only.
 
+## BUILD 003 — pointer math regression
+- Extracts axis-to-panel mapping into a reusable, tested module.
+- Tests minimum/maximum, center/deadzone, inversion, clamping and invalid ranges.
+- Native CI runs CTest before publishing the ARM64 package.
+
 ## Important status
 These are development builds, not yet a verified in-game fix. The original loader's touch-input path must be confirmed on the R36S. Do not run the bridge alongside another input remapper until ownership is understood. Verify physical button codes and /dev/uinput permissions on the target device.
 
-## Build
-Linux native: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-ARM64 static artifact: GitHub Actions workflow `Build TouchBridge`.
-
 ## Roadmap
-003: pointer calibration, deadzone and gesture state-machine tests.
 004: double-tap debounce, tap/hold/drag regression tests.
 005: GPTK/native input ownership and event routing.
 006: multi-contact touchscreen protocol.
