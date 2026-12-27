@@ -23,7 +23,7 @@ struct Config {
     int width = 640, height = 480, xAxis = ABS_RX, yAxis = ABS_RY;
     int xMin = 0, xMax = 0, yMin = 0, yMax = 0, deadzone = 3500;
     int tap = BTN_SOUTH, doubleTap = BTN_EAST, hold = BTN_WEST;
-    int tapMs = 35, doubleGapMs = 90;
+    int tapMs = 35, doubleGapMs = 90, debounceMs = 80;
     bool invertX = false, invertY = false;
 };
 static std::string trim(std::string s) {
@@ -58,9 +58,10 @@ static bool loadConfig(const char* path, Config& c) {
             else if(section=="buttons"&&k=="hold")c.hold=std::stoi(v);
             else if(section=="gestures"&&k=="tap_ms")c.tapMs=std::stoi(v);
             else if(section=="gestures"&&k=="double_gap_ms")c.doubleGapMs=std::stoi(v);
+            else if(section=="gestures"&&k=="debounce_ms")c.debounceMs=std::stoi(v);
         } catch(...) { return false; }
     }
-    return c.width>0&&c.height>0&&c.width<=8192&&c.height<=8192&&c.deadzone>=0&&c.tapMs>=10&&c.tapMs<=500&&c.doubleGapMs>=30&&c.doubleGapMs<=500;
+    return c.width>0&&c.height>0&&c.width<=8192&&c.height<=8192&&c.deadzone>=0&&c.tapMs>=10&&c.tapMs<=500&&c.doubleGapMs>=30&&c.doubleGapMs<=500&&c.debounceMs>=0&&c.debounceMs<=500;
 }
 static bool hasEvent(int fd,unsigned type,unsigned code) {
     std::vector<unsigned long> bits((code/(8*sizeof(unsigned long)))+1);
@@ -72,6 +73,7 @@ static std::string deviceName(int fd) {
 }
 #include "input_math.hpp"
 #include "diagnostics.hpp"
+#include "gesture.hpp"
 static int openGamepad(const Config& c) {
     if(c.gamepad!="auto") {
         int fd=open(c.gamepad.c_str(),O_RDONLY|O_NONBLOCK|O_CLOEXEC);
@@ -156,20 +158,18 @@ int main(int argc,char** argv) {
         const int xmin=c.xMax>c.xMin?c.xMin:ax.minimum, xmax=c.xMax>c.xMin?c.xMax:ax.maximum;
         const int ymin=c.yMax>c.yMin?c.yMin:ay.minimum, ymax=c.yMax>c.yMin?c.yMax:ay.maximum;
         std::cout<<"[input] axes x="<<c.xAxis<<" ["<<xmin<<","<<xmax<<"] y="<<c.yAxis<<" ["<<ymin<<","<<ymax<<"]\n";
-        Touchscreen touch(c);int x=c.width/2,y=c.height/2;bool held=false;
-        std::cout<<"DARKZ TouchBridge BUILD 001 ready. Ctrl+C/exit closes virtual device.\n";
+        Touchscreen touch(c);GestureMachine<Touchscreen> gestures(touch,c.tap,c.doubleTap,c.hold,c.tapMs,c.doubleGapMs,c.debounceMs);int x=c.width/2,y=c.height/2;
+        std::cout<<"DARKZ TouchBridge BUILD 004 ready. Ctrl+C/exit closes virtual device.\n";
         for(;;) {
             input_event e{};const auto n=read(input,&e,sizeof(e));
             if(n==static_cast<ssize_t>(sizeof(e))) {
-                if(e.type==EV_ABS&&e.code==c.xAxis){x=mapAxis(e.value,xmin,xmax,c.width,c.deadzone,c.invertX);touch.move(x,y);}
-                else if(e.type==EV_ABS&&e.code==c.yAxis){y=mapAxis(e.value,ymin,ymax,c.height,c.deadzone,c.invertY);touch.move(x,y);}
-                else if(e.type==EV_KEY&&e.value==1) {
-                    if(e.code==c.tap){touch.press(x,y);std::this_thread::sleep_for(std::chrono::milliseconds(c.tapMs));touch.release();}
-                    else if(e.code==c.doubleTap){for(int i=0;i<2;i++){touch.press(x,y);std::this_thread::sleep_for(std::chrono::milliseconds(c.tapMs));touch.release();if(i==0)std::this_thread::sleep_for(std::chrono::milliseconds(c.doubleGapMs));}}
-                    else if(e.code==c.hold&&!held){touch.press(x,y);held=true;}
-                } else if(e.type==EV_KEY&&e.value==0&&e.code==c.hold&&held){touch.release();held=false;}
+                if(e.type==EV_ABS&&e.code==c.xAxis){x=mapAxis(e.value,xmin,xmax,c.width,c.deadzone,c.invertX);gestures.move(x,y);}
+                else if(e.type==EV_ABS&&e.code==c.yAxis){y=mapAxis(e.value,ymin,ymax,c.height,c.deadzone,c.invertY);gestures.move(x,y);}
+                else if(e.type==EV_KEY&&e.value==1)gestures.buttonDown(e.code,GestureMachine<Touchscreen>::Clock::now());
+                else if(e.type==EV_KEY&&e.value==0)gestures.buttonUp(e.code);
             } else if(n<0&&errno!=EAGAIN&&errno!=EINTR)throw std::runtime_error(std::string("evdev read error: ")+std::strerror(errno));
-            else std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            gestures.update(GestureMachine<Touchscreen>::Clock::now());
+            if(n<=0)std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
     } catch(const std::exception& e){std::cerr<<"[fatal] "<<e.what()<<"\n";if(input>=0)close(input);return 4;}
     if(input>=0)close(input);return 0;

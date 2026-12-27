@@ -6,24 +6,24 @@ Independent controller/touch compatibility work for the existing Apex Racer port
 - Reads real analog axis ranges using EVIOCGABS.
 - Pointer clamping, axis inversion and deadzone.
 - Complete single-contact BTN_TOUCH/BTN_TOOL_FINGER and MT tracking lifecycle.
-- Configurable tap duration and double-tap gap.
 - ARM64 static binary verified in CI.
 
 ## BUILD 002 — diagnostics and calibration
 - `--list-devices`: enumerate evdev nodes, names, VID:PID, axis ranges and common button capabilities.
-- `--probe /dev/input/eventN [seconds]`: record raw key/axis events for calibration.
-- Diagnostics do not create a virtual touchscreen and open the selected controller read-only.
+- `--probe /dev/input/eventN [seconds]`: record raw key/axis events read-only.
 
 ## BUILD 003 — pointer math regression
-- Extracts axis-to-panel mapping into a reusable, tested module.
-- Tests minimum/maximum, center/deadzone, inversion, clamping and invalid ranges.
-- Native CI runs CTest before publishing the ARM64 package.
+- Axis-to-panel mapping extracted into a tested module.
+- Covers extrema, center/deadzone, inversion, clamping and invalid ranges.
+
+## BUILD 004 — gesture state machine
+- Non-blocking tap/double-tap timing; analog events continue during gestures.
+- Hold/release, drag, debounce and cancel paths tested with a fake touch device.
 
 ## Important status
 These are development builds, not yet a verified in-game fix. The original loader's touch-input path must be confirmed on the R36S. Do not run the bridge alongside another input remapper until ownership is understood. Verify physical button codes and /dev/uinput permissions on the target device.
 
 ## Roadmap
-004: double-tap debounce, tap/hold/drag regression tests.
 005: GPTK/native input ownership and event routing.
 006: multi-contact touchscreen protocol.
 007: R36S/ArkOS kernel and runtime compatibility.

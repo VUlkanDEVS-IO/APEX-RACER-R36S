@@ -5,3 +5,4 @@ build-arm64/
 *.a
 *.log
 .DS_Store
+*.exe
