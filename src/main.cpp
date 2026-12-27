@@ -1,4 +1,4 @@
-﻿#include <linux/input.h>
+#include <linux/input.h>
 #include <linux/uinput.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -70,6 +70,7 @@ static bool hasEvent(int fd,unsigned type,unsigned code) {
 static std::string deviceName(int fd) {
     char name[256]{}; if(ioctl(fd,EVIOCGNAME(sizeof(name)),name)<0)return {}; return name;
 }
+#include "diagnostics.hpp"
 static int openGamepad(const Config& c) {
     if(c.gamepad!="auto") {
         int fd=open(c.gamepad.c_str(),O_RDONLY|O_NONBLOCK|O_CLOEXEC);
@@ -144,7 +145,13 @@ static int mapAxis(int value,int minimum,int maximum,int extent,int deadzone,boo
     return std::clamp(static_cast<int>(std::lround(t*(extent-1))),0,extent-1);
 }
 int main(int argc,char** argv) {
-    if(argc!=2){std::cerr<<"Usage: darkz-touchbridge profile.ini\n";return 2;}
+    if(argc==2&&std::string(argv[1])=="--list-devices")return listInputDevices();
+    if((argc==3||argc==4)&&std::string(argv[1])=="--probe"){
+        int seconds=10;
+        try{if(argc==4)seconds=std::stoi(argv[3]);}catch(...){return 2;}
+        return probeInputDevice(argv[2],seconds);
+    }
+    if(argc!=2){std::cerr<<"Usage: darkz-touchbridge profile.ini | --list-devices | --probe /dev/input/eventN [seconds]\n";return 2;}
     Config c;if(!loadConfig(argv[1],c)){std::cerr<<"Invalid config file or values\n";return 2;}
     int input=-1;
     try {
