@@ -25,11 +25,17 @@ Independent controller/touch compatibility work for the existing Apex Racer port
 - Shared mode remains the safe default.
 - Documents the loader's built-in Android touch injection and coordinate spaces.
 
+## BUILD 006 - two-contact touchscreen protocol
+- Two independent Type-B multitouch slots with unique tracking IDs.
+- Correct aggregate BTN_TOUCH and one-/two-finger tool key transitions.
+- Optional second physical button at a configurable fixed screen position; disabled until its evdev code is measured.
+- Independent release and release-all cleanup; regression tests added.
+
 ## Important status
 These are development builds, not yet a verified in-game fix. The original loader's touch-input path must be confirmed on the R36S. Do not run the bridge alongside another input remapper until ownership is understood. Verify physical button codes and /dev/uinput permissions on the target device.
 
 ## Roadmap
-006: multi-contact touchscreen protocol.
+006: multi-contact touchscreen protocol (implemented; awaiting R36S validation).
 007: R36S/ArkOS kernel and runtime compatibility.
 008: in-game mapping profiles and configurable layout.
 009: integration, regression and installation validation.

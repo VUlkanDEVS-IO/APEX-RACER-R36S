@@ -25,19 +25,20 @@ jobs:
           file build-arm64/darkz-touchbridge
           aarch64-linux-gnu-readelf -l build-arm64/darkz-touchbridge | grep -q 'Requesting program interpreter' && { echo 'ERROR: dynamic ELF interpreter present'; exit 1; } || true
           aarch64-linux-gnu-readelf -d build-arm64/darkz-touchbridge | grep NEEDED && { echo 'ERROR: dynamic dependencies present'; exit 1; } || true
-      - name: Assemble BUILD 005 package
+      - name: Assemble BUILD 006 package
         run: |
-          mkdir -p dist/APEX-RACER-R36S-CONTROLS-BUILD005
-          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-CONTROLS-BUILD005/
-          cp config/apexracer.ini dist/APEX-RACER-R36S-CONTROLS-BUILD005/
-          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-CONTROLS-BUILD005/
-          cp README.md dist/APEX-RACER-R36S-CONTROLS-BUILD005/README.txt
-          cp docs/BUILD002_DIAGNOSTICS.md dist/APEX-RACER-R36S-CONTROLS-BUILD005/
-          cp docs/BUILD004_GESTURES.md dist/APEX-RACER-R36S-CONTROLS-BUILD005/
-          cp docs/BUILD005_INPUT_OWNERSHIP.md dist/APEX-RACER-R36S-CONTROLS-BUILD005/
-          chmod +x dist/APEX-RACER-R36S-CONTROLS-BUILD005/run-touchbridge.sh
-          cd dist && zip -qr APEX-RACER-R36S-CONTROLS-BUILD005.zip APEX-RACER-R36S-CONTROLS-BUILD005
+          mkdir -p dist/APEX-RACER-R36S-CONTROLS-BUILD006
+          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-CONTROLS-BUILD006/
+          cp config/apexracer.ini dist/APEX-RACER-R36S-CONTROLS-BUILD006/
+          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-CONTROLS-BUILD006/
+          cp README.md dist/APEX-RACER-R36S-CONTROLS-BUILD006/README.txt
+          cp docs/BUILD002_DIAGNOSTICS.md dist/APEX-RACER-R36S-CONTROLS-BUILD006/
+          cp docs/BUILD004_GESTURES.md dist/APEX-RACER-R36S-CONTROLS-BUILD006/
+          cp docs/BUILD005_INPUT_OWNERSHIP.md dist/APEX-RACER-R36S-CONTROLS-BUILD006/
+          cp docs/BUILD006_MULTITOUCH.md dist/APEX-RACER-R36S-CONTROLS-BUILD006/
+          chmod +x dist/APEX-RACER-R36S-CONTROLS-BUILD006/run-touchbridge.sh
+          cd dist && zip -qr APEX-RACER-R36S-CONTROLS-BUILD006.zip APEX-RACER-R36S-CONTROLS-BUILD006
       - uses: actions/upload-artifact@v4
         with:
-          name: APEX-RACER-R36S-CONTROLS-BUILD005
-          path: dist/APEX-RACER-R36S-CONTROLS-BUILD005.zip
+          name: APEX-RACER-R36S-CONTROLS-BUILD006
+          path: dist/APEX-RACER-R36S-CONTROLS-BUILD006.zip
