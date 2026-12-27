@@ -20,6 +20,7 @@
 
 struct Config {
     std::string gamepad = "auto", gamepadName = "GO-Super Gamepad", uinput = "/dev/uinput";
+    bool grabExclusive = false;
     int width = 640, height = 480, xAxis = ABS_RX, yAxis = ABS_RY;
     int xMin = 0, xMax = 0, yMin = 0, yMax = 0, deadzone = 3500;
     int tap = BTN_SOUTH, doubleTap = BTN_EAST, hold = BTN_WEST;
@@ -42,6 +43,7 @@ static bool loadConfig(const char* path, Config& c) {
             if(section=="device"&&k=="gamepad")c.gamepad=v;
             else if(section=="device"&&k=="gamepad_name")c.gamepadName=v;
             else if(section=="device"&&k=="uinput")c.uinput=v;
+            else if(section=="device"&&k=="grab_exclusive")c.grabExclusive=boolean(v);
             else if(section=="screen"&&k=="width")c.width=std::stoi(v);
             else if(section=="screen"&&k=="height")c.height=std::stoi(v);
             else if(section=="pointer"&&k=="x_axis")c.xAxis=std::stoi(v);
@@ -149,9 +151,11 @@ int main(int argc,char** argv) {
     }
     if(argc!=2){std::cerr<<"Usage: darkz-touchbridge profile.ini | --list-devices | --probe /dev/input/eventN [seconds]\n";return 2;}
     Config c;if(!loadConfig(argv[1],c)){std::cerr<<"Invalid config file or values\n";return 2;}
-    int input=-1;
+    int input=-1;bool grabbed=false;
     try {
         input=openGamepad(c);
+        if(c.grabExclusive){if(ioctl(input,EVIOCGRAB,1)<0)throw std::runtime_error(std::string("EVIOCGRAB failed: ")+std::strerror(errno));grabbed=true;std::cout<<"[input] ownership=exclusive (EVIOCGRAB)\\n";}
+        else std::cout<<"[input] ownership=shared (native SDL can still receive pad events)\\n";
         input_absinfo ax{},ay{};
         if(ioctl(input,EVIOCGABS(c.xAxis),&ax)<0||ioctl(input,EVIOCGABS(c.yAxis),&ay)<0)
             throw std::runtime_error("Cannot query stick axis ranges");
@@ -159,7 +163,7 @@ int main(int argc,char** argv) {
         const int ymin=c.yMax>c.yMin?c.yMin:ay.minimum, ymax=c.yMax>c.yMin?c.yMax:ay.maximum;
         std::cout<<"[input] axes x="<<c.xAxis<<" ["<<xmin<<","<<xmax<<"] y="<<c.yAxis<<" ["<<ymin<<","<<ymax<<"]\n";
         Touchscreen touch(c);GestureMachine<Touchscreen> gestures(touch,c.tap,c.doubleTap,c.hold,c.tapMs,c.doubleGapMs,c.debounceMs);int x=c.width/2,y=c.height/2;
-        std::cout<<"DARKZ TouchBridge BUILD 004 ready. Ctrl+C/exit closes virtual device.\n";
+        std::cout<<"DARKZ TouchBridge BUILD 005 ready. Ctrl+C/exit closes virtual device.\n";
         for(;;) {
             input_event e{};const auto n=read(input,&e,sizeof(e));
             if(n==static_cast<ssize_t>(sizeof(e))) {
@@ -171,6 +175,6 @@ int main(int argc,char** argv) {
             gestures.update(GestureMachine<Touchscreen>::Clock::now());
             if(n<=0)std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
-    } catch(const std::exception& e){std::cerr<<"[fatal] "<<e.what()<<"\n";if(input>=0)close(input);return 4;}
-    if(input>=0)close(input);return 0;
+    } catch(const std::exception& e){std::cerr<<"[fatal] "<<e.what()<<"\n";if(input>=0&&grabbed)ioctl(input,EVIOCGRAB,0);if(input>=0)close(input);return 4;}
+    if(input>=0&&grabbed)ioctl(input,EVIOCGRAB,0);if(input>=0)close(input);return 0;
 }

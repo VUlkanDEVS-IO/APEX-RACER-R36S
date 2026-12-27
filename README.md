@@ -20,11 +20,15 @@ Independent controller/touch compatibility work for the existing Apex Racer port
 - Non-blocking tap/double-tap timing; analog events continue during gestures.
 - Hold/release, drag, debounce and cancel paths tested with a fake touch device.
 
+## BUILD 005 — input ownership
+- Optional EVIOCGRAB exclusive mode to prevent duplicate native/GPTK consumers.
+- Shared mode remains the safe default.
+- Documents the loader's built-in Android touch injection and coordinate spaces.
+
 ## Important status
 These are development builds, not yet a verified in-game fix. The original loader's touch-input path must be confirmed on the R36S. Do not run the bridge alongside another input remapper until ownership is understood. Verify physical button codes and /dev/uinput permissions on the target device.
 
 ## Roadmap
-005: GPTK/native input ownership and event routing.
 006: multi-contact touchscreen protocol.
 007: R36S/ArkOS kernel and runtime compatibility.
 008: in-game mapping profiles and configurable layout.
