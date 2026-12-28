@@ -8,6 +8,7 @@ Installed path:
 
 Safe first checks:
   sh run-rust-input.sh --probe
+  sh run-rust-input.sh --uinput-probe
   sh run-rust-input.sh --capture 15
 
 Kernel uinput test (CLOSE APEX RACER FIRST):
