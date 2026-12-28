@@ -17,7 +17,7 @@ Kernel uinput test (CLOSE APEX RACER FIRST):
 Start the input bridge (manual test only):
   sh run-rust-input.sh
 
-This is deliberately not wired into the existing Apex launcher yet. BUILD010 native input and the current game launch remain untouched until the Rust bridge is validated on the actual R36S. The visual keyboard header is a NextOS GLES render-loop integration hook; the prebuilt proprietary runtime is not patched by this package.
+This is deliberately not wired into the existing Apex launcher yet. Do not run the Rust bridge and BUILD010 native click mapping together during gameplay because they can trigger the same UI action twice. For Unity testing, start Rust before the game so SDL can enumerate the virtual devices, and disable the old click mapping for that test session. BUILD010 and the current game launcher remain untouched by the installer. The visual keyboard header is a NextOS GLES render-loop integration hook; the prebuilt proprietary runtime is not patched by this package.
 
 Rollback:
   sh remove-rust-input.sh
