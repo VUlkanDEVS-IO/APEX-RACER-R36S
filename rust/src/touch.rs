@@ -18,6 +18,7 @@ pub struct TouchEngine {
     contacts: [Contact; MAX_CONTACTS],
     next_tracking_id: i32,
     pending: Vec<ContactEvent>,
+    coalesced_moves:u64,
 }
 impl TouchEngine {
     pub fn new(width: u16, height: u16, max_contacts: usize) -> Result<Self, &'static str> {
@@ -29,6 +30,7 @@ impl TouchEngine {
             contacts: [Contact { active:false, tracking_id:-1, x:0, y:0 }; MAX_CONTACTS],
             next_tracking_id: 1,
             pending: Vec::with_capacity(max_contacts * 2),
+            coalesced_moves:0,
         })
     }
     pub fn down(&mut self, slot: usize, x: i32, y: i32) -> Result<i32, &'static str> {
@@ -56,6 +58,7 @@ impl TouchEngine {
             !matches!(e, ContactEvent::Down { slot:s, .. } | ContactEvent::Up { slot:s, .. } if *s == slot as u8)
         }).find(|e| matches!(e, ContactEvent::Move { slot:s, .. } if *s == slot as u8)) {
             *last = ContactEvent::Move { slot:slot as u8, x, y };
+            self.coalesced_moves+=1;
         } else {
             self.pending.push(ContactEvent::Move { slot:slot as u8, x, y });
         }
@@ -77,4 +80,5 @@ impl TouchEngine {
     }
     pub fn active_count(&self) -> usize { self.contacts.iter().take(self.max_contacts).filter(|c| c.active).count() }
     pub fn drain(&mut self) -> Vec<ContactEvent> { std::mem::take(&mut self.pending) }
+    pub fn take_coalesced_moves(&mut self)->u64 { let n=self.coalesced_moves;self.coalesced_moves=0;n }
 }
