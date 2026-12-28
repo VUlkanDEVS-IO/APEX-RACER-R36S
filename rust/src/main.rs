@@ -28,8 +28,8 @@ fn calibration(min:i32,max:i32)->AxisCalibration {
 fn axis_or_default(reader:&EvdevReader,code:u16)->AxisCalibration{
     reader.axis_info(code).map(|a|calibration(a.min,a.max)).unwrap_or(AxisCalibration{min:-1800,center:0,max:1800,invert:false})
 }
-fn send(engine:&mut GestureEngine,sink:&mut UInputTouch)->io::Result<usize>{
-    let events=engine.drain(); let count=events.len(); if count>0{sink.emit(&events)?;} Ok(count)
+fn send(engine:&mut GestureEngine,sink:&mut UInputTouch)->io::Result<(usize,u64)>{
+    let events=engine.drain();let count=events.len();let coalesced=engine.take_coalesced_moves();if count>0{sink.emit(&events)?;}Ok((count,coalesced))
 }
 fn run()->Result<(),Box<dyn std::error::Error>>{
     unsafe{libc::signal(libc::SIGINT,stop_signal as libc::sighandler_t);libc::signal(libc::SIGTERM,stop_signal as libc::sighandler_t);}
@@ -63,6 +63,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
             if err.kind()==io::ErrorKind::Interrupted{continue;} return Err(err.into());
         }
         let events=reader.read_available()?;
+        metrics.record_input(events.len());
         
         for EvdevEvent{event_type,code,value,..} in events.iter().copied(){
             if event_type==EV_SYN && code==SYN_DROPPED{
@@ -113,17 +114,17 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
             dropped=false;
         }
         gestures.tick()?;
-        let emitted=send(&mut gestures,&mut touch)?;
+        let (emitted,coalesced)=send(&mut gestures,&mut touch)?;
         if emitted>0{
             let now_ms=monotonic_ms();
             let oldest=events.iter().map(|e|e.timestamp_ms).min().unwrap_or(now_ms);
             let age_ms=now_ms.saturating_sub(oldest).max(0) as u64;
-            metrics.record_batch(emitted,Duration::from_millis(age_ms),0);
+            metrics.record_batch(emitted,Duration::from_millis(age_ms),coalesced);
         }
         if last_report.elapsed()>=Duration::from_secs(5){
             let m=metrics.snapshot();
             println!("[metrics] events={} batches={} coalesced={} max_batch={} avg_event_age={}ms max_event_age={}ms rate={}ev/s",
-                m.events,m.batches,m.coalesced_moves,m.max_batch,m.mean_latency_us/1000,m.max_latency_us/1000,m.events_per_second);
+                m.events,m.batches,m.coalesced_moves,m.max_batch,m.mean_latency_us/1000,m.max_latency_us/1000,m.input_events_per_second);
             last_report=Instant::now();
         }
         if rc==0 && emitted==0{thread::yield_now();}
