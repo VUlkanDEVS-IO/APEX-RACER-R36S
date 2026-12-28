@@ -10,12 +10,16 @@ use darkz_apex_input::{
     uinput::UInputTouch,
     SCREEN_HEIGHT,SCREEN_WIDTH,
 };
-use std::{io,thread,time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
+use std::{io,thread,time::{Duration,Instant}};
+use std::sync::atomic::{AtomicBool,Ordering};
 const EV_KEY:u16=1; const EV_ABS:u16=3; const EV_SYN:u16=0; const SYN_DROPPED:u16=3;
 const BTN_SOUTH:u16=304; const BTN_EAST:u16=305; const BTN_NORTH:u16=307; const BTN_WEST:u16=308;
 const BTN_TL:u16=310; const BTN_TR:u16=311; const BTN_SELECT:u16=314; const BTN_START:u16=315;
 const KEY_UP:u16=103; const KEY_DOWN:u16=108; const KEY_LEFT:u16=105; const KEY_RIGHT:u16=106;
 const KEY_BACKSPACE:u16=14; const KEY_ENTER:u16=28; const KEY_ESC:u16=1;
+static RUNNING:AtomicBool=AtomicBool::new(true);
+extern "C" fn stop_signal(_:libc::c_int){RUNNING.store(false,Ordering::Relaxed);}
+fn monotonic_ms()->i64{let mut ts=libc::timespec{tv_sec:0,tv_nsec:0};unsafe{libc::clock_gettime(libc::CLOCK_MONOTONIC,&mut ts);}ts.tv_sec as i64*1000+ts.tv_nsec as i64/1_000_000}
 
 fn calibration(min:i32,max:i32)->AxisCalibration {
     let center=(min+max)/2;
@@ -28,6 +32,7 @@ fn send(engine:&mut GestureEngine,sink:&mut UInputTouch)->io::Result<usize>{
     let events=engine.drain(); let count=events.len(); if count>0{sink.emit(&events)?;} Ok(count)
 }
 fn run()->Result<(),Box<dyn std::error::Error>>{
+    unsafe{libc::signal(libc::SIGINT,stop_signal as libc::sighandler_t);libc::signal(libc::SIGTERM,stop_signal as libc::sighandler_t);}
     let mut reader=EvdevReader::find_go_super()?;
     let name=reader.name().to_owned(); let path=reader.path().display().to_string();
     let (vendor,product)=reader.vendor_product();
@@ -49,7 +54,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
     let mut dropped=false;
     println!("[runtime] Rust evdev -> gesture engine -> Type-B uinput, 640x480; shared evdev (no EVIOCGRAB)");
     println!("[mapping] B=touch; A=second contact while B held, otherwise touch; X/Y=double tap; R1=drag; L1=keyboard toggle");
-    loop{
+    while RUNNING.load(Ordering::Relaxed){
         let mut pfd=libc::pollfd{fd:reader.as_raw_fd(),events:libc::POLLIN,revents:0};
         let _poll_start=Instant::now();
         let rc=unsafe{libc::poll(&mut pfd,1,8)};
@@ -110,7 +115,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
         gestures.tick()?;
         let emitted=send(&mut gestures,&mut touch)?;
         if emitted>0{
-            let now_ms=SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64;
+            let now_ms=monotonic_ms();
             let oldest=events.iter().map(|e|e.timestamp_ms).min().unwrap_or(now_ms);
             let age_ms=now_ms.saturating_sub(oldest).max(0) as u64;
             metrics.record_batch(emitted,Duration::from_millis(age_ms),0);
@@ -123,6 +128,8 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
         }
         if rc==0 && emitted==0{thread::yield_now();}
     }
+    gestures.release_all();let _=send(&mut gestures,&mut touch);keyboard.close();let _=keyboard_publisher.publish(&keyboard);
+    println!("[runtime] stopped; virtual contacts released");
 }
 fn main(){
     if std::env::args().any(|a|a=="--probe"){
