@@ -52,9 +52,9 @@ impl EvdevReader {
                 Ok(f) => f, Err(_) => continue,
             };
             let reader = match Self::from_file(file, path) { Ok(r) => r, Err(_) => continue };
-            if reader.name.to_ascii_lowercase().contains("go-super") || (reader.vendor == 0x484b && reader.product == 0x1100) {
-                return Ok(reader);
-            }
+            let identity=reader.name.to_ascii_lowercase().contains("go-super") || (reader.vendor == 0x484b && reader.product == 0x1100);
+            let axes=reader.supported_codes(EV_ABS,0x3f).map(|v|v.contains(&3)&&v.contains(&4)).unwrap_or(false);
+            if identity && axes { return Ok(reader); }
         }
         Err(io::Error::new(io::ErrorKind::NotFound, "GO-Super Gamepad not found in /dev/input"))
     }
