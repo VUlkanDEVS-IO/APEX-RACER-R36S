@@ -1,7 +1,7 @@
 //! Linux uinput Type-B touchscreen sink. Emits direct-touch contacts only:
 //! no REL_X/REL_Y, BTN_LEFT, or independent mouse pointer is created.
 use crate::touch::ContactEvent;
-use std::{fs::{File, OpenOptions}, io::{self, Write}, mem, os::fd::AsRawFd, os::raw::c_char, slice};
+use std::{fs::{File, OpenOptions}, io::{self, Write}, mem, os::fd::AsRawFd, os::raw::c_char, ptr, slice};
 
 const EV_SYN: u16 = 0;
 const EV_KEY: u16 = 1;
@@ -106,17 +106,17 @@ impl UInputTouch {
                 }
                 ContactEvent::Move { slot, x, y } => {
                     if slot as usize >= self.active.len() || !self.active[slot as usize] { continue; }
-                    out.push(event(EV_ABS, ABS_MT_SLOT, slot as i32));
-                    out.push(event(EV_ABS, ABS_MT_POSITION_X, x as i32));
-                    out.push(event(EV_ABS, ABS_MT_POSITION_Y, y as i32));
+                    out.push(event(now, EV_ABS, ABS_MT_SLOT, slot as i32));
+                    out.push(event(now, EV_ABS, ABS_MT_POSITION_X, x as i32));
+                    out.push(event(now, EV_ABS, ABS_MT_POSITION_Y, y as i32));
                 }
                 ContactEvent::Up { slot, .. } => {
                     let i = slot as usize;
                     if i >= self.active.len() || !self.active[i] { continue; }
                     out.push(event(EV_ABS, ABS_MT_SLOT, slot as i32));
-                    out.push(event(EV_ABS, ABS_MT_TRACKING_ID, -1));
+                    out.push(event(now, EV_ABS, ABS_MT_TRACKING_ID, -1));
                     self.active[i] = false;
-                    if !self.active.iter().any(|v| *v) { out.push(event(EV_KEY, BTN_TOUCH, 0)); }
+                    if !self.active.iter().any(|v| *v) { out.push(event(now, EV_KEY, BTN_TOUCH, 0)); }
                 }
             }
         }
