@@ -7,6 +7,7 @@ use darkz_apex_input::{
     keyboard_sink::UInputKeyboard,
     metrics::Metrics,
     
+    touch::TouchEngine,
     uinput::UInputTouch,
     SCREEN_HEIGHT,SCREEN_WIDTH,
 };
@@ -154,8 +155,40 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
     println!("[runtime] stopped; virtual contacts released");
     Ok(())
 }
+fn capture(seconds:u64)->Result<(),Box<dyn std::error::Error>>{
+    let mut reader=EvdevReader::find_go_super()?;
+    println!("[capture] {} at {} for {}s",reader.name(),reader.path().display(),seconds);
+    let end=Instant::now()+Duration::from_secs(seconds.clamp(1,120));
+    while Instant::now()<end{
+        let mut pfd=libc::pollfd{fd:reader.as_raw_fd(),events:libc::POLLIN,revents:0};
+        let rc=unsafe{libc::poll(&mut pfd,1,50)};
+        if rc<0{let e=io::Error::last_os_error();if e.kind()==io::ErrorKind::Interrupted{continue;}return Err(e.into());}
+        if pfd.revents&(libc::POLLERR|libc::POLLHUP|libc::POLLNVAL)!=0{return Err(io::Error::new(io::ErrorKind::UnexpectedEof,"controller disconnected").into());}
+        for e in reader.read_available()?{
+            let kind=match e.event_type{EV_KEY=>"KEY",EV_ABS=>"ABS",EV_SYN=>"SYN",_=>"OTHER"};
+            println!("{} code={} value={} t={}ms",kind,e.code,e.value,e.timestamp_ms);
+        }
+    }
+    Ok(())
+}
+fn uinput_self_test()->Result<(),Box<dyn std::error::Error>>{
+    let mut sink=UInputTouch::create("/dev/uinput",SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
+    let mut engine=TouchEngine::new(SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
+    engine.down(0,320,240)?;engine.move_to(0,336,252)?;engine.up(0)?;
+    let batch=engine.drain();sink.emit(&batch)?;
+    println!("[uinput] created direct Type-B device and emitted {} lifecycle events; Unity reception is a separate hardware test",batch.len());
+    Ok(())
+}
 fn main(){
-    if std::env::args().any(|a|a=="--probe"){
+    let args:Vec<String>=std::env::args().collect();
+    if args.get(1).map(String::as_str)==Some("--capture"){
+        let seconds=args.get(2).and_then(|v|v.parse().ok()).unwrap_or(10);
+        if let Err(e)=capture(seconds){eprintln!("[capture] {e}");std::process::exit(2);}return;
+    }
+    if args.get(1).map(String::as_str)==Some("--uinput-self-test"){
+        if let Err(e)=uinput_self_test(){eprintln!("[uinput-test] {e}");std::process::exit(2);}return;
+    }
+    if args.iter().any(|a|a=="--probe"){
         match EvdevReader::find_go_super(){
             Ok(d)=>{
                 println!("{} {:04x}:{:04x} {}",d.name(),d.vendor_product().0,d.vendor_product().1,d.path().display());
