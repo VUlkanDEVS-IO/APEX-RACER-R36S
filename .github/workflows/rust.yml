@@ -4,6 +4,8 @@ on:
     branches: [build/rust-recreation-001]
     paths:
       - "rust/**"
+      - "integration/**"
+      - "tests/keyboard_overlay_syntax.cpp"
       - ".github/workflows/rust.yml"
   pull_request:
     paths:
@@ -22,6 +24,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
+      - run: sudo apt-get update && sudo apt-get install -y libgles2-mesa-dev
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only ../tests/keyboard_overlay_syntax.cpp
       - run: cargo fmt
       - run: cargo test
       - run: cargo build --release
