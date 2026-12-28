@@ -1,0 +1,56 @@
+//! Type-B multitouch lifecycle with independent tracking IDs.
+use crate::MAX_CONTACTS;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ContactEvent {
+    Down { slot: u8, tracking_id: i32, x: u16, y: u16 },
+    Move { slot: u8, x: u16, y: u16 },
+    Up { slot: u8, tracking_id: i32 },
+}
+#[derive(Clone, Copy, Debug)]
+struct Contact { active: bool, tracking_id: i32, x: u16, y: u16 }
+
+pub struct TouchEngine {
+    width: u16, height: u16, contacts: [Contact; MAX_CONTACTS],
+    next_tracking_id: i32, pending: Vec<ContactEvent>,
+}
+impl TouchEngine {
+    pub fn new(width: u16, height: u16, max_contacts: usize) -> Result<Self, &'static str> {
+        if width == 0 || height == 0 || max_contacts == 0 || max_contacts > MAX_CONTACTS {
+            return Err("invalid touchscreen geometry or contact count");
+        }
+        Ok(Self { width, height, contacts: [Contact { active:false, tracking_id:-1, x:0, y:0 }; MAX_CONTACTS],
+            next_tracking_id: 1, pending: Vec::with_capacity(max_contacts * 2) })
+    }
+    pub fn down(&mut self, slot: usize, x: i32, y: i32) -> Result<i32, &'static str> {
+        if slot >= MAX_CONTACTS { return Err("contact slot out of range"); }
+        if self.contacts[slot].active { return Err("contact already active"); }
+        let x = x.clamp(0, self.width as i32 - 1) as u16;
+        let y = y.clamp(0, self.height as i32 - 1) as u16;
+        let id = self.next_tracking_id;
+        self.next_tracking_id = self.next_tracking_id.wrapping_add(1).max(1);
+        self.contacts[slot] = Contact { active:true, tracking_id:id, x, y };
+        self.pending.push(ContactEvent::Down { slot:slot as u8, tracking_id:id, x, y });
+        Ok(id)
+    }
+    pub fn move_to(&mut self, slot: usize, x: i32, y: i32) -> Result<(), &'static str> {
+        if slot >= MAX_CONTACTS || !self.contacts[slot].active { return Err("contact is not active"); }
+        let x = x.clamp(0, self.width as i32 - 1) as u16;
+        let y = y.clamp(0, self.height as i32 - 1) as u16;
+        let c = &mut self.contacts[slot];
+        if c.x != x || c.y != y { c.x=x; c.y=y; self.pending.push(ContactEvent::Move { slot:slot as u8, x, y }); }
+        Ok(())
+    }
+    pub fn up(&mut self, slot: usize) -> Result<(), &'static str> {
+        if slot >= MAX_CONTACTS || !self.contacts[slot].active { return Err("contact is not active"); }
+        let c = &mut self.contacts[slot];
+        self.pending.push(ContactEvent::Up { slot:slot as u8, tracking_id:c.tracking_id });
+        c.active=false;
+        Ok(())
+    }
+    pub fn release_all(&mut self) {
+        for slot in 0..MAX_CONTACTS { if self.contacts[slot].active { let _ = self.up(slot); } }
+    }
+    pub fn active_count(&self) -> usize { self.contacts.iter().filter(|c| c.active).count() }
+    pub fn drain(&mut self) -> Vec<ContactEvent> { std::mem::take(&mut self.pending) }
+}
