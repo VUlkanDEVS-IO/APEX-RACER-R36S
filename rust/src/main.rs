@@ -118,7 +118,15 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
 }
 fn main(){
     if std::env::args().any(|a|a=="--probe"){
-        match EvdevReader::find_go_super(){Ok(d)=>println!("{} {:04x}:{:04x} {}",d.name(),d.vendor_product().0,d.vendor_product().1,d.path().display()),Err(e)=>{eprintln!("{e}");std::process::exit(2)}}
+        match EvdevReader::find_go_super(){
+            Ok(d)=>{
+                println!("{} {:04x}:{:04x} {}",d.name(),d.vendor_product().0,d.vendor_product().1,d.path().display());
+                match d.supported_codes(EV_KEY,0x2ff){Ok(v)=>println!("EV_KEY codes: {v:?}"),Err(e)=>eprintln!("EV_KEY query: {e}")};
+                match d.supported_codes(EV_ABS,0x3f){Ok(v)=>println!("EV_ABS codes: {v:?}"),Err(e)=>eprintln!("EV_ABS query: {e}")};
+                for code in [0u16,1,3,4] { if let Ok(a)=d.axis_info(code){println!("ABS_{code}: min={} max={} center~{} flat={} fuzz={}",a.min,a.max,(a.min+a.max)/2,a.flat,a.fuzz);} }
+            },
+            Err(e)=>{eprintln!("{e}");std::process::exit(2)}
+        }
         return;
     }
     if let Err(e)=run(){eprintln!("[fatal] {e}");std::process::exit(1);}
