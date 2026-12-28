@@ -2,6 +2,8 @@
 pub mod keyboard;
 pub mod mapping;
 pub mod touch;
+#[cfg(target_os = "linux")]
+pub mod uinput;
 
 pub const SCREEN_WIDTH: u16 = 640;
 pub const SCREEN_HEIGHT: u16 = 480;
