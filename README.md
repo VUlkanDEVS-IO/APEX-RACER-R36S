@@ -17,10 +17,10 @@ Input compatibility for the existing Apex Racer Unity/NextOS port on R36S / ArkO
 
 | Physical control | Linux EV_KEY | Action |
 |---|---:|---|
-| B | BTN_SOUTH (304) | Single touch / click |
-| A | BTN_EAST (305) | Single touch / click |
-| X | BTN_NORTH (307) | Double-tap |
-| Y | BTN_WEST (308) | Double-tap |
+| A | BTN_SOUTH (304) | Single touch / click |
+| B | BTN_EAST (305) | Single touch / click |
+| Y | BTN_NORTH (307) | Double-tap |
+| X | BTN_WEST (308) | Double-tap |
 | R1 | BTN_TR (311) | Hold / drag |
 | Right stick | ABS_RX / ABS_RY | Position at loader cursor coordinates |
 | R3 | Loader-owned | Cursor visibility toggle; not a click |
