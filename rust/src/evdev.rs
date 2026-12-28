@@ -1,5 +1,5 @@
 //! Non-grabbing Linux evdev reader with automatic GO-Super discovery.
-use std::{fs::{self, OpenOptions}, io, os::fd::AsRawFd, os::unix::fs::OpenOptionsExt, path::PathBuf, mem, ptr};
+use std::{fs::{self, File, OpenOptions}, io, os::fd::AsRawFd, os::unix::fs::OpenOptionsExt, path::PathBuf, mem, ptr};
 
 const EVIOCGNAME_LEN: usize = 256;
 const EVIOCGID: libc::c_ulong = (2u64 << 30 | (8u64 << 16) | ((b'E' as u64) << 8) | 0x02) as libc::c_ulong;
