@@ -46,6 +46,18 @@ Call it after rendering the Unity/NextOS scene and immediately before eglSwapBuf
 
 The current repository contains the integration header, not the proprietary NextOS runtime source. Therefore the header is ready for inclusion, but the existing prebuilt NextOS binary has not been patched to call it yet. The Rust uinput keyboard can send text to the currently focused Unity text field, but a visible overlay requires this one render-loop hook.
 
+## Runtime calibration environment
+
+The default calibration is 640x480, right stick axes 3/4, with Y inverted and the flat value from EVIOCGABS used as the deadzone. Override without rebuilding:
+
+- DARKZ_TOUCH_ORIGIN_X / DARKZ_TOUCH_ORIGIN_Y: integer viewport origin offsets.
+- DARKZ_TOUCH_SCALE_X / DARKZ_TOUCH_SCALE_Y: floating-point scale, clamped to 0.1..3.0.
+- DARKZ_TOUCH_ROTATION: 0, 90, 180 or 270.
+- DARKZ_TOUCH_SWAP_XY: 1 to swap axes.
+- DARKZ_TOUCH_INVERT_X / DARKZ_TOUCH_INVERT_Y: 1 to invert the selected axis.
+
+All final coordinates are clamped to the 640x480 virtual panel. The default configuration should be measured on the device before changing these values.
+
 ## Device requirements and safety
 
 - /dev/input/event* read access.
