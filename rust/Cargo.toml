@@ -1,0 +1,24 @@
+[package]
+name = "darkz-apex-input"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Low-latency R36S input compatibility layer for the Apex Racer port"
+
+[lib]
+name = "darkz_apex_input"
+path = "src/lib.rs"
+
+[[bin]]
+name = "darkz-apex-input"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+libc = "0.2"
