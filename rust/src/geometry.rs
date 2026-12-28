@@ -3,11 +3,11 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Rotation { Deg0, Deg90, Deg180, Deg270 }
 #[derive(Clone, Copy, Debug)]
-pub struct AxisCalibration { pub min:i32, pub center:i32, pub max:i32, pub invert:bool }
+pub struct AxisCalibration { pub min:i32, pub center:i32, pub max:i32, pub deadzone:i32, pub invert:bool }
 impl AxisCalibration {
     pub fn normalize(self, raw:i32, extent:u16) -> u16 {
         if extent <= 1 || self.min >= self.center || self.center >= self.max { return 0; }
-        let value = raw.clamp(self.min,self.max);
+        let value = if (raw-self.center).abs() <= self.deadzone.max(0) { self.center } else { raw.clamp(self.min,self.max) };
         let half = if value < self.center {
             (value-self.center) as f64 / (self.center-self.min) as f64
         } else {
@@ -26,8 +26,8 @@ pub struct ScreenTransform {
 impl ScreenTransform {
     pub fn r36s_default() -> Self {
         Self {
-            raw_x:AxisCalibration{min:-1800,center:0,max:1800,invert:false},
-            raw_y:AxisCalibration{min:-1800,center:0,max:1800,invert:true},
+            raw_x:AxisCalibration{min:-1800,center:0,max:1800,deadzone:64,invert:false},
+            raw_y:AxisCalibration{min:-1800,center:0,max:1800,deadzone:64,invert:true},
             width:640,height:480,rotation:Rotation::Deg0,swap_xy:false,
         }
     }
@@ -59,7 +59,7 @@ mod tests {
         assert_eq!(t.map(1800,1800),(639,0));
     }
     #[test] fn invalid_calibration_fails_closed() {
-        let a=AxisCalibration{min:10,center:10,max:10,invert:false};
+        let a=AxisCalibration{min:10,center:10,max:10,deadzone:0,invert:false};
         assert_eq!(a.normalize(100,640),0);
     }
 }
