@@ -23,8 +23,8 @@ jobs:
         with:
           components: rustfmt
       - run: cargo fmt --check
-      - run: cargo test --locked
-      - run: cargo build --release --locked
+      - run: cargo test
+      - run: cargo build --release
 
   arm64-build:
     runs-on: ubuntu-22.04
