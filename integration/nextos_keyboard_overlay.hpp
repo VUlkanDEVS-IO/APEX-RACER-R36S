@@ -45,15 +45,22 @@ class NextOSKeyboardOverlay {
         return 0;
     }
     static void rect(int x,int y,int w,int h,int screenH,float r,float g,float b,float a=1.f){
-        glEnable(GL_SCISSOR_TEST);
         glScissor(x,screenH-y-h,w,h);
         glClearColor(r,g,b,a);
         glClear(GL_COLOR_BUFFER_BIT);
     }
     static void drawText(int x,int y,const char* s,int scale,int screenH,float r,float g,float b){
         for(;*s;++s,x+=6*scale){
-            for(int yy=0;yy<7;++yy){unsigned char bits=glyph(*s,yy);
-                for(int xx=0;xx<5;++xx)if(bits&(1u<<(4-xx)))rect(x+xx*scale,y+yy*scale,scale,scale,screenH,r,g,b);}
+            for(int yy=0;yy<7;++yy){
+                const unsigned char bits=glyph(*s,yy);
+                int xx=0;
+                while(xx<5){
+                    if(!(bits&(1u<<(4-xx)))){++xx;continue;}
+                    const int first=xx;
+                    while(xx<5&&(bits&(1u<<(4-xx))))++xx;
+                    rect(x+first*scale,y+yy*scale,(xx-first)*scale,scale,screenH,r,g,b);
+                }
+            }
         }
     }
     void pollState(){
@@ -83,7 +90,7 @@ public:
     ~NextOSKeyboardOverlay(){if(fd_>=0)close(fd_);unlink(socketPath);}
     void draw(int width,int height){
         pollState();if(!visible_)return;
-        const GLboolean oldScissor=glIsEnabled(GL_SCISSOR_TEST);GLfloat oldClear[4]{};glGetFloatv(GL_COLOR_CLEAR_VALUE,oldClear);
+        const GLboolean oldScissor=glIsEnabled(GL_SCISSOR_TEST);GLfloat oldClear[4]{};glGetFloatv(GL_COLOR_CLEAR_VALUE,oldClear);glEnable(GL_SCISSOR_TEST);
         const int panelY=height-218;
         rect(6,panelY,width-12,212,height,.035f,.045f,.055f);
         rect(12,panelY+6,width-24,24,height,.08f,.12f,.10f);
