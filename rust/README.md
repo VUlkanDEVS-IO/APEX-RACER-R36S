@@ -75,7 +75,7 @@ All final coordinates are clamped to the 640x480 virtual panel. The default conf
     cargo build --release
     cargo build --release --target aarch64-unknown-linux-gnu
 
-Run darkz-apex-input --probe on the R36S to print the detected controller, every supported key/axis code and axis ranges. Run without arguments to start the bridge.
+Run darkz-apex-input --probe on the R36S to print the detected controller, every supported key/axis code and axis ranges. Run darkz-apex-input --capture 15 to record raw physical input events for 15 seconds without grabbing the controller. Run darkz-apex-input --uinput-self-test only while the game is closed; it creates a temporary virtual touchscreen and emits a synthetic down/move/up sequence. Run without arguments to start the bridge.
 
 ## Hardware validation still required
 
