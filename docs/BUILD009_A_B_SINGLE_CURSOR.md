@@ -15,10 +15,10 @@ Make physical A and B activate the game's UI through a direct touch event while 
 
 | Control | Linux code | TouchBridge action |
 |---|---:|---|
-| B | BTN_SOUTH (304) | Single direct-touch tap |
-| A | BTN_EAST (305) | Single direct-touch tap |
-| X | BTN_NORTH (307) | Double-tap |
-| Y | BTN_WEST (308) | Double-tap |
+| A | BTN_SOUTH (304) | Single direct-touch tap |
+| B | BTN_EAST (305) | Single direct-touch tap |
+| Y | BTN_NORTH (307) | Double-tap |
+| X | BTN_WEST (308) | Double-tap |
 | R1 | BTN_TR (311) | Hold / drag |
 | Right stick | ABS_RX / ABS_RY | Uses the loader cursor's 640x480 coordinates |
 | R3 | Loader-owned | Toggles cursor visibility only |
