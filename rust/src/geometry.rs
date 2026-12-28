@@ -34,7 +34,7 @@ impl ScreenTransform {
         }
     }
     pub fn map(&self, raw_x:i32, raw_y:i32) -> (u16,u16) {
-        let (mut u,mut v) = if self.swap_xy {
+        let (u,v) = if self.swap_xy {
             (self.raw_y.normalize(raw_y,65535) as f64 / 65534.0,
              self.raw_x.normalize(raw_x,65535) as f64 / 65534.0)
         } else {
