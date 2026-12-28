@@ -9,9 +9,9 @@ impl AxisCalibration {
         if extent <= 1 || self.min >= self.center || self.center >= self.max { return 0; }
         let value = if (raw as i64-self.center as i64).abs() <= self.deadzone.max(0) as i64 { self.center } else { raw.clamp(self.min,self.max) };
         let half = if value < self.center {
-            (value-self.center) as f64 / (self.center-self.min) as f64
+            (value as i64-self.center as i64) as f64 / (self.center as i64-self.min as i64) as f64
         } else {
-            (value-self.center) as f64 / (self.max-self.center) as f64
+            (value as i64-self.center as i64) as f64 / (self.max as i64-self.center as i64) as f64
         };
         let n = ((half+1.0)*0.5* (extent-1) as f64).round().clamp(0.0,(extent-1) as f64) as u16;
         if self.invert { extent-1-n } else { n }
