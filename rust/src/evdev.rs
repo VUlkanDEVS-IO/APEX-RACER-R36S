@@ -7,6 +7,7 @@ const EV_KEY: u16 = 1;
 const EV_ABS: u16 = 3;
 const EV_SYN: u16 = 0;
 const SYN_DROPPED: u16 = 3;
+const EVIOCGABS_BASE: u64 = 0x8018_4540;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -22,6 +23,9 @@ impl EvdevEvent {
     pub fn is_axis(&self) -> bool { self.event_type == EV_ABS }
     pub fn is_syn_dropped(&self) -> bool { self.event_type == EV_SYN && self.code == SYN_DROPPED }
 }
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AxisInfo { pub value:i32, pub min:i32, pub max:i32, pub fuzz:i32, pub flat:i32, pub resolution:i32 }
 
 pub struct EvdevReader {
     file: File,
@@ -68,6 +72,12 @@ impl EvdevReader {
     }
 
     pub fn path(&self) -> &std::path::Path { &self.path }
+    pub fn axis_info(&self, code:u16) -> io::Result<AxisInfo> {
+        let mut info=AxisInfo::default();
+        let request=(EVIOCGABS_BASE + code as u64) as libc::c_ulong;
+        let rc=unsafe {libc::ioctl(self.file.as_raw_fd(),request,&mut info as *mut AxisInfo)};
+        if rc<0 {Err(io::Error::last_os_error())} else {Ok(info)}
+    }
     pub fn name(&self) -> &str { &self.name }
     pub fn vendor_product(&self) -> (u16, u16) { (self.vendor, self.product) }
 
