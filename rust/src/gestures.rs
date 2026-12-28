@@ -73,6 +73,9 @@ impl GestureEngine {
     pub fn secondary_move(&mut self,raw_x:i32,raw_y:i32)->Result<(), &'static str>{
         if self.second_active { let (x,y)=self.transform.map(raw_x,raw_y); self.touch.move_to(1,x as i32,y as i32)?; } Ok(())
     }
+    pub fn secondary_move_screen(&mut self,x:i32,y:i32)->Result<(), &'static str>{
+        if self.second_active { self.touch.move_to(1,x.clamp(0,self.transform.width as i32-1),y.clamp(0,self.transform.height as i32-1))?; } Ok(())
+    }
     pub fn tick(&mut self)->Result<(), &'static str>{
         let now=Instant::now();
         if self.pending_double.is_some_and(|t|now>=t) { self.pending_double=None; self.begin_primary()?; self.double_release=Some(now+Duration::from_millis(45)); }
