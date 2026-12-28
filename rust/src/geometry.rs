@@ -22,6 +22,7 @@ pub struct ScreenTransform {
     pub raw_x: AxisCalibration, pub raw_y: AxisCalibration,
     pub width:u16, pub height:u16, pub rotation:Rotation,
     pub swap_xy:bool,
+    pub origin_x:i32,pub origin_y:i32,pub scale_x:f32,pub scale_y:f32,
 }
 impl ScreenTransform {
     pub fn r36s_default() -> Self {
@@ -29,6 +30,7 @@ impl ScreenTransform {
             raw_x:AxisCalibration{min:-1800,center:0,max:1800,deadzone:64,invert:false},
             raw_y:AxisCalibration{min:-1800,center:0,max:1800,deadzone:64,invert:true},
             width:640,height:480,rotation:Rotation::Deg0,swap_xy:false,
+            origin_x:0,origin_y:0,scale_x:1.0,scale_y:1.0,
         }
     }
     pub fn map(&self, raw_x:i32, raw_y:i32) -> (u16,u16) {
@@ -45,9 +47,11 @@ impl ScreenTransform {
             Rotation::Deg180 => (1.0-u,1.0-v),
             Rotation::Deg270 => (v,1.0-u),
         };
-        let x=(x*(self.width-1) as f64).round().clamp(0.0,(self.width-1) as f64) as u16;
-        let y=(y*(self.height-1) as f64).round().clamp(0.0,(self.height-1) as f64) as u16;
-        (x.min(self.width-1),y.min(self.height-1))
+        let sx=self.origin_x as f64+x*(self.width-1) as f64*self.scale_x.max(0.01) as f64;
+        let sy=self.origin_y as f64+y*(self.height-1) as f64*self.scale_y.max(0.01) as f64;
+        let x=sx.round().clamp(0.0,(self.width-1) as f64) as u16;
+        let y=sy.round().clamp(0.0,(self.height-1) as f64) as u16;
+        (x,y)
     }
 }
 #[cfg(test)]
@@ -75,5 +79,19 @@ mod rotation_tests {
                 let (sx,sy)=t.map(x,y);assert!(sx<640&&sy<480);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod origin_scale_tests {
+    use super::*;
+    #[test]
+    fn applies_origin_scale_then_clamps() {
+        let mut t=ScreenTransform::r36s_default();
+        t.origin_x=40;t.origin_y=-20;t.scale_x=0.8;t.scale_y=1.2;
+        let (x0,y0)=t.map(-1800,1800);
+        assert_eq!(x0,40);assert_eq!(y0,0);
+        let (x1,y1)=t.map(1800,-1800);
+        assert!(x1<640&&y1<480);
     }
 }
