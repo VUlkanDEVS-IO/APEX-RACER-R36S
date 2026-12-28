@@ -7,7 +7,7 @@ pub struct AxisCalibration { pub min:i32, pub center:i32, pub max:i32, pub deadz
 impl AxisCalibration {
     pub fn normalize(self, raw:i32, extent:u16) -> u16 {
         if extent <= 1 || self.min >= self.center || self.center >= self.max { return 0; }
-        let value = if (raw-self.center).abs() <= self.deadzone.max(0) { self.center } else { raw.clamp(self.min,self.max) };
+        let value = if (raw as i64-self.center as i64).abs() <= self.deadzone.max(0) as i64 { self.center } else { raw.clamp(self.min,self.max) };
         let half = if value < self.center {
             (value-self.center) as f64 / (self.center-self.min) as f64
         } else {
