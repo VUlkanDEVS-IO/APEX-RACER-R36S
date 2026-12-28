@@ -171,6 +171,11 @@ fn capture(seconds:u64)->Result<(),Box<dyn std::error::Error>>{
     }
     Ok(())
 }
+fn uinput_probe()->Result<(),Box<dyn std::error::Error>>{
+    let sink=UInputTouch::create("/dev/uinput",SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
+    println!("[uinput] created and destroyed direct Type-B touchscreen without emitting any touch; kernel interface is available");
+    drop(sink);Ok(())
+}
 fn uinput_self_test()->Result<(),Box<dyn std::error::Error>>{
     let mut sink=UInputTouch::create("/dev/uinput",SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
     let mut engine=TouchEngine::new(SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
@@ -188,6 +193,9 @@ fn main(){
     if args.get(1).map(String::as_str)==Some("--capture"){
         let seconds=args.get(2).and_then(|v|v.parse().ok()).unwrap_or(10);
         if let Err(e)=capture(seconds){eprintln!("[capture] {e}");std::process::exit(2);}return;
+    }
+    if args.get(1).map(String::as_str)==Some("--uinput-probe"){
+        if let Err(e)=uinput_probe(){eprintln!("[uinput-probe] {e}");std::process::exit(2);}return;
     }
     if args.get(1).map(String::as_str)==Some("--uinput-self-test"){
         if let Err(e)=uinput_self_test(){eprintln!("[uinput-test] {e}");std::process::exit(2);}return;
