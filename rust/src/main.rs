@@ -76,6 +76,9 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
             let err=io::Error::last_os_error();
             if err.kind()==io::ErrorKind::Interrupted{continue;} return Err(err.into());
         }
+        if pfd.revents & (libc::POLLERR|libc::POLLHUP|libc::POLLNVAL) != 0 {
+            return Err(io::Error::new(io::ErrorKind::UnexpectedEof,"controller event node disconnected").into());
+        }
         let events=reader.read_available()?;
         metrics.record_input(events.len());
         
