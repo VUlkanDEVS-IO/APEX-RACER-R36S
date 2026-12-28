@@ -10,6 +10,7 @@
 #include <cstring>
 #include <string>
 #include <algorithm>
+#include <cstdlib>
 
 namespace darkz {
 class NextOSKeyboardOverlay {
@@ -88,25 +89,23 @@ public:
         drawText(20,panelY+13,"DARKZ VIRTUAL KEYBOARD",1,height,.55f,1.f,.68f);
         rect(14,panelY+36,width-28,24,height,.01f,.015f,.02f);
         drawText(22,panelY+44,text_,1,height,.95f,.98f,.95f);
-        static const char* rows[4]={"1234567890","qwertyuiop","asdfghjkl","SHIFTzxcvbnm"};
-        static const char* specials[4][2]={{"",""},{"",""},{"","BACK"},{"SPACE","ENTER"}};
+        static const char* keys[4][10]={
+            {"1","2","3","4","5","6","7","8","9","0"},
+            {"Q","W","E","R","T","Y","U","I","O","P"},
+            {"A","S","D","F","G","H","J","K","L","BACK"},
+            {"SHIFT","Z","X","C","V","B","N","M","SPACE","ENTER"}
+        };
         const int keyY[4]={panelY+68,panelY+101,panelY+134,panelY+167};
         for(int row=0;row<4;++row){
-            const int count=row==3?10:(row==2?10:10);
-            for(int col=0;col<count;++col){
+            for(int col=0;col<10;++col){
                 int x=14+col*((width-28)/10),kw=(width-28)/10-3;
                 const bool selected=row==row_&&col==col_;
                 rect(x,keyY[row],kw,27,height,selected?.12f:.10f,selected?.42f:.14f,selected?.20f:.13f);
-                char label[2]={rows[row][col],0};
-                if(row==2&&col==9)std::strcpy(label,"");
-                drawText(x+kw/2-3,keyY[row]+10,label,1,height,.95f,.98f,.95f);
+                const char* label=keys[row][col];
+                const int textW=static_cast<int>(std::strlen(label))*6;
+                drawText(x+std::max(2,(kw-textW)/2),keyY[row]+10,label,1,height,.95f,.98f,.95f);
             }
         }
-        // Dedicated large action keys are always visible; controller confirm/back map to them.
-        rect(width-150,panelY+167,64,27,height,.15f,.18f,.20f);
-        drawText(width-142,panelY+177,"BACK",1,height,1.f,1.f,1.f);
-        rect(width-80,panelY+167,66,27,height,.12f,.35f,.18f);
-        drawText(width-72,panelY+177,"ENTER",1,height,1.f,1.f,1.f);
         glDisable(GL_SCISSOR_TEST);
     }
 };
