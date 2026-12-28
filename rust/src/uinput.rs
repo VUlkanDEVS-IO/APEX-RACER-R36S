@@ -112,7 +112,7 @@ impl UInputTouch {
                 ContactEvent::Up { slot, .. } => {
                     let i = slot as usize;
                     if i >= self.active.len() || !self.active[i] { continue; }
-                    out.push(event(EV_ABS, ABS_MT_SLOT, slot as i32));
+                    out.push(event(now, EV_ABS, ABS_MT_SLOT, slot as i32));
                     out.push(event(now, EV_ABS, ABS_MT_TRACKING_ID, -1));
                     self.active[i] = false;
                     if !self.active.iter().any(|v| *v) { out.push(event(now, EV_KEY, BTN_TOUCH, 0)); }
