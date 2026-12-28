@@ -25,7 +25,7 @@ impl UInputKeyboard{
   let file=OpenOptions::new().write(true).open(path)?;
   let call=|req:libc::c_ulong,val:libc::c_int|->io::Result<()>{if unsafe{libc::ioctl(file.as_raw_fd(),req,val)}<0{Err(io::Error::last_os_error())}else{Ok(())}};
   call(UI_SET_EVBIT,EV_KEY as i32)?;
-  for code in 1..=KEY_MAX{call(UI_SET_KEYBIT,code as i32)?;}
+  for code in 1..=58{call(UI_SET_KEYBIT,code as i32)?;}
   let mut d:UInputUserDev=unsafe{mem::zeroed()};
   for (dst,src) in d.name.iter_mut().zip(b"DARKZ Apex Virtual Keyboard"){*dst=*src as c_char;}
   d.id=InputId{bustype:3,vendor:0xd36a,product:2,version:1};
