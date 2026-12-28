@@ -72,6 +72,7 @@ impl EvdevReader {
     }
 
     pub fn path(&self) -> &std::path::Path { &self.path }
+    pub fn as_raw_fd(&self) -> i32 { self.file.as_raw_fd() }
     pub fn axis_info(&self, code:u16) -> io::Result<AxisInfo> {
         let mut info=AxisInfo::default();
         let request=(EVIOCGABS_BASE + code as u64) as libc::c_ulong;
