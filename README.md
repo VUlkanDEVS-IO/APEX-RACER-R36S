@@ -1,37 +1,30 @@
 # APEX RACER — DARKZ R36S Controls
 
-Input compatibility work for the existing Apex Racer Unity/NextOS port on R36S / ArkOS.
+Input compatibility for the existing Apex Racer Unity/NextOS port on R36S / ArkOS.
 
-## BUILD 008 — single-cursor multitouch routing
+## BUILD 009 — reliable A/B touch click, single cursor
 
-- The original NextOS loader remains the sole owner of the visible cursor.
-- The loader's right stick cursor and R3 click stay intact.
-- TouchBridge reads the same right-stick axes only to position active contacts. It creates one virtual Type-B touchscreen, never a mouse or second pointer.
-- X sends a direct touch tap at the cursor position; Y sends a double-tap; R1 holds the primary contact for drag.
-- L3 (BTN_THUMBL, Linux code 317) holds contact slot 1 by default. Combine L3 with X, Y, or R1 for two-finger tap, double-tap, or drag.
-- Secondary contact motion supports fixed, follow, and mirror (pinch/spread-style movement).
-- Physical gamepad ownership remains shared with Unity; exclusive grabbing is off.
-- Cancellation and process shutdown release both contact slots.
+- The original NextOS loader remains the sole owner of the visible cursor; R3 still toggles cursor visibility as before.
+- TouchBridge shares the physical GO-Super Gamepad with Unity and creates one virtual Type-B direct-touch device. It never creates a mouse or a second visible pointer.
+- **A and B both generate one direct-touch click** at the current right-stick cursor position.
+- X and Y generate double-tap; R1 holds the primary touch for drag.
+- The detected R36S gamepad exposes EV_KEY codes 304, 305, 307, 308, 310 and 311. The profile uses the standard BTN_* positional mapping below.
+- Secondary contact is disabled by default because this controller firmware does not advertise BTN_THUMBL (317). Do not assume a working L3/finger action on this hardware.
+- Native gamepad access remains shared; exclusive grabbing is disabled. Native movement and look remain available.
+- Shutdown and cancellation release active touch contacts.
 
 ## Controls
 
-| Control | Action |
-|---|---|
-| Right stick | Move original loader cursor; positions active touch contacts |
-| R3 | Original loader cursor click |
-| X | Direct virtual touch click |
-| Y | Virtual double-tap |
-| R1 | Hold/drag primary touch |
-| L3 | Hold second finger |
-| L3 + X / Y / R1 | Two-finger tap / double-tap / drag |
-| A / B | Remain native Unity Submit / Cancel |
+| Physical control | Linux EV_KEY | Action |
+|---|---:|---|
+| B | BTN_SOUTH (304) | Single touch / click |
+| A | BTN_EAST (305) | Single touch / click |
+| X | BTN_NORTH (307) | Double-tap |
+| Y | BTN_WEST (308) | Double-tap |
+| R1 | BTN_TR (311) | Hold / drag |
+| Right stick | ABS_RX / ABS_RY | Position at loader cursor coordinates |
+| R3 | Loader-owned | Cursor visibility toggle; not a click |
 
-## Important hardware note
+## Validation
 
-The profile uses standard Linux EV_KEY assignments, not SDL button indices. L3 is provisionally set to BTN_THUMBL (317); verify X, Y, R1, and L3 with darkz-touchbridge --probe /dev/input/eventN 10 on the actual R36S. If the second-finger code differs, change secondary_button in controls/apexracer.ini. The two-finger button mapping has not been physically verified.
-
-The R36S has no built-in capacitive touchscreen. The helper emulates touch through /dev/uinput; it does not add physical touch hardware.
-
-## Validation status
-
-Host tests verify axis math, tap/double/hold timing, independent Type-B contacts, combined two-finger gestures, and cleanup. Host tests do not prove device kernel permissions, raw key values, or Unity event delivery. See docs/BUILD008_SINGLE_CURSOR_MULTITOUCH.md and docs/TEST_ON_R36S.md.
+Host tests cover both A/B click aliases, X/Y double-tap aliases, R1 hold/drag, routing, multitouch slot lifecycle and cancellation. The R36S input capability scan confirmed the controller name and available button codes; the final acceptance test must still confirm that the virtual touchscreen is enumerated by the running game and that taps activate its UI. Host tests alone cannot prove Unity runtime delivery.
