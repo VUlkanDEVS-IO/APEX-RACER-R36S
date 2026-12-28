@@ -9,7 +9,7 @@ use darkz_apex_input::{
     uinput::UInputTouch,
     SCREEN_HEIGHT,SCREEN_WIDTH,
 };
-use std::{io,thread,time::{Duration,Instant}};
+use std::{io,thread,time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
 const EV_ABS:u16=3; const EV_SYN:u16=0; const SYN_DROPPED:u16=3;
 const BTN_SOUTH:u16=304; const BTN_EAST:u16=305; const BTN_NORTH:u16=307; const BTN_WEST:u16=308;
 const BTN_TL:u16=310; const BTN_TR:u16=311;
@@ -48,14 +48,14 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
     println!("[mapping] B=touch; A=second contact while B held, otherwise touch; X/Y=double tap; R1=drag; L1=keyboard toggle");
     loop{
         let mut pfd=libc::pollfd{fd:reader.as_raw_fd(),events:libc::POLLIN,revents:0};
-        let poll_start=Instant::now();
+        let _poll_start=Instant::now();
         let rc=unsafe{libc::poll(&mut pfd,1,8)};
         if rc<0{
             let err=io::Error::last_os_error();
             if err.kind()==io::ErrorKind::Interrupted{continue;} return Err(err.into());
         }
         let events=reader.read_available()?;
-        let read_done=Instant::now();
+        
         for EvdevEvent{event_type,code,value,..} in events.iter().copied(){
             if event_type==EV_SYN && code==SYN_DROPPED{
                 gestures.release_all(); primary=false; secondary=false; dropped=true; continue;
@@ -105,12 +105,15 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
         gestures.tick()?;
         let emitted=send(&mut gestures,&mut touch)?;
         if emitted>0{
-            metrics.record_batch(emitted,read_done.saturating_duration_since(poll_start),0);
+            let now_ms=SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64;
+            let oldest=events.iter().map(|e|e.timestamp_ms).min().unwrap_or(now_ms);
+            let age_ms=now_ms.saturating_sub(oldest).max(0) as u64;
+            metrics.record_batch(emitted,Duration::from_millis(age_ms),0);
         }
         if last_report.elapsed()>=Duration::from_secs(5){
             let m=metrics.snapshot();
-            println!("[metrics] events={} batches={} coalesced={} max_batch={} avg_read_to_emit={}us max_read_to_emit={}us rate={}ev/s",
-                m.events,m.batches,m.coalesced_moves,m.max_batch,m.mean_latency_us,m.max_latency_us,m.events_per_second);
+            println!("[metrics] events={} batches={} coalesced={} max_batch={} avg_event_age={}ms max_event_age={}ms rate={}ev/s",
+                m.events,m.batches,m.coalesced_moves,m.max_batch,m.mean_latency_us/1000,m.max_latency_us/1000,m.events_per_second);
             last_report=Instant::now();
         }
         if rc==0 && emitted==0{thread::yield_now();}
