@@ -23,7 +23,7 @@ extern "C" fn stop_signal(_:libc::c_int){RUNNING.store(false,Ordering::Relaxed);
 fn monotonic_ms()->i64{let mut ts=libc::timespec{tv_sec:0,tv_nsec:0};unsafe{libc::clock_gettime(libc::CLOCK_MONOTONIC,&mut ts);}ts.tv_sec as i64*1000+ts.tv_nsec as i64/1_000_000}
 
 fn calibration(min:i32,max:i32,flat:i32)->AxisCalibration {
-    let center=(min+max)/2;
+    let center=((min as i64+max as i64)/2) as i32;
     AxisCalibration{min,center,max,deadzone:flat.max(48),invert:false}
 }
 fn env_i32(name:&str,default:i32)->i32{std::env::var(name).ok().and_then(|v|v.parse().ok()).unwrap_or(default)}
