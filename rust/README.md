@@ -34,7 +34,7 @@ This branch reconstructs the R36S input compatibility layer in Rust while preser
 | Select | Backspace |
 | Start | Submit text to the focused Unity input field |
 
-All codes are re-probed on the device; the table is a provisional mapping based on the GO-Super identity and earlier event logs. The gamepad is not EVIOCGRABbed, so the game continues receiving its native controller events.
+All codes are re-probed on the device; the table is a provisional mapping based on the GO-Super identity and earlier event logs. The gamepad is not EVIOCGRABbed, so the game continues receiving its native controller events. This is intentional for the initial diagnostic stage; do not run the Rust touch bridge together with the BUILD010 native click mapping during gameplay, or both paths may activate the same UI control. The test kit is not auto-started by the game launcher.
 
 ## NextOS keyboard overlay integration
 
@@ -75,7 +75,7 @@ All final coordinates are clamped to the 640x480 virtual panel. The default conf
     cargo build --release
     cargo build --release --target aarch64-unknown-linux-gnu
 
-Run darkz-apex-input --probe on the R36S to print the detected controller, every supported key/axis code and axis ranges. Run darkz-apex-input --uinput-probe to verify device creation without injecting touch. Run darkz-apex-input --capture 15 to record raw physical input events for 15 seconds without grabbing the controller. Run darkz-apex-input --uinput-self-test only while the game is closed; it creates a temporary virtual touchscreen and emits a synthetic down/move/up sequence. Run without arguments to start the bridge.
+For actual Unity testing, start the Rust bridge before launching the game so SDL/Unity can enumerate its virtual devices. First disable the old click mapping for that test session; the installer deliberately does not change it. Run darkz-apex-input --probe on the R36S to print the detected controller, every supported key/axis code and axis ranges. Run darkz-apex-input --uinput-probe to verify device creation without injecting touch. Run darkz-apex-input --capture 15 to record raw physical input events for 15 seconds without grabbing the controller. Run darkz-apex-input --uinput-self-test only while the game is closed; it creates a temporary virtual touchscreen and emits a synthetic down/move/up sequence. Run without arguments to start the bridge.
 
 ## Hardware validation still required
 
