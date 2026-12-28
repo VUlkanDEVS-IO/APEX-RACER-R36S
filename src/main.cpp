@@ -18,7 +18,6 @@
 #include <vector>
 
 #include "input_math.hpp"
-#include "diagnostics.hpp"
 #include "gesture.hpp"
 #include "multitouch.hpp"
 #include "control_router.hpp"
@@ -157,6 +156,7 @@ static std::string deviceName(int fd) {
     return name;
 }
 
+#include "diagnostics.hpp"
 static int openGamepad(const Config& c) {
     if (c.gamepad != "auto") {
         int fd = open(c.gamepad.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
