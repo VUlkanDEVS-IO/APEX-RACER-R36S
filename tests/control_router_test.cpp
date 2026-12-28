@@ -35,7 +35,7 @@ int main() {
     const Gestures::TimePoint t0{};
     FakeSink sink;
     Touch touch(sink);
-    Gestures gestures(touch, 308, 307, 311, 35, 90, 80);
+    Gestures gestures(touch, 304, 305, 307, 308, 311, 35, 90, 80);
     Router router(touch, gestures, 317, 640, 480, 480, 400,
                   140, 0, SecondaryMotion::MirrorPointer);
 
@@ -57,17 +57,17 @@ int main() {
     router.buttonUp(317);
     assert(touch.activeCount() == 0);
 
-    // Secondary + X produces a two-finger tap, then releases only slot 0.
+    // Secondary + B/A produces a two-finger tap, then releases only slot 0.
     router.setPointer(200, 200);
     router.buttonDown(317, t0 + milliseconds(200));
-    router.buttonDown(308, t0 + milliseconds(210));
+    router.buttonDown(304, t0 + milliseconds(210));
     assert(touch.activeCount() == 2);
     router.update(t0 + milliseconds(245));
     assert(!touch.active(0) && touch.active(1) && touch.activeCount() == 1);
     router.buttonUp(317);
     assert(touch.activeCount() == 0);
 
-    // Secondary + Y preserves the second finger through both taps.
+    // Secondary + X/Y preserves the second finger through both taps.
     router.buttonDown(317, t0 + milliseconds(400));
     router.buttonDown(307, t0 + milliseconds(401));
     router.update(t0 + milliseconds(436));
@@ -89,7 +89,7 @@ int main() {
     // Follow mode maintains the configured offset while both fingers move.
     FakeSink followSink;
     Touch followTouch(followSink);
-    Gestures followGestures(followTouch, 308, 307, 311, 35, 90, 80);
+    Gestures followGestures(followTouch, 304, 305, 307, 308, 311, 35, 90, 80);
     Router follow(followTouch, followGestures, 317, 640, 480, 480, 400,
                   120, 30, SecondaryMotion::FollowPointer);
     follow.setPointer(100, 100);
@@ -103,7 +103,7 @@ int main() {
     // Fixed mode remains anchored while the primary cursor moves elsewhere.
     FakeSink fixedSink;
     Touch fixedTouch(fixedSink);
-    Gestures fixedGestures(fixedTouch, 308, 307, 311, 35, 90, 80);
+    Gestures fixedGestures(fixedTouch, 304, 305, 307, 308, 311, 35, 90, 80);
     Router fixed(fixedTouch, fixedGestures, 317, 640, 480, 510, 390,
                  120, 30, SecondaryMotion::Fixed);
     fixed.setPointer(100, 100);
