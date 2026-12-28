@@ -16,6 +16,7 @@ const EV_KEY:u16=1; const EV_ABS:u16=3; const EV_SYN:u16=0; const SYN_DROPPED:u1
 const BTN_SOUTH:u16=304; const BTN_EAST:u16=305; const BTN_NORTH:u16=307; const BTN_WEST:u16=308;
 const BTN_TL:u16=310; const BTN_TR:u16=311; const BTN_SELECT:u16=314; const BTN_START:u16=315;
 const KEY_UP:u16=103; const KEY_DOWN:u16=108; const KEY_LEFT:u16=105; const KEY_RIGHT:u16=106;
+const BTN_DPAD_UP:u16=544; const BTN_DPAD_DOWN:u16=545; const BTN_DPAD_LEFT:u16=546; const BTN_DPAD_RIGHT:u16=547;
 const KEY_BACKSPACE:u16=14; const KEY_ENTER:u16=28; const KEY_ESC:u16=1;
 static RUNNING:AtomicBool=AtomicBool::new(true);
 extern "C" fn stop_signal(_:libc::c_int){RUNNING.store(false,Ordering::Relaxed);}
@@ -88,8 +89,8 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
                 if keyboard.is_visible(){
                     if pressed{
                         match code{
-                            KEY_UP=>keyboard.move_cursor(0,-1),KEY_DOWN=>keyboard.move_cursor(0,1),
-                            KEY_LEFT=>keyboard.move_cursor(-1,0),KEY_RIGHT=>keyboard.move_cursor(1,0),
+                            KEY_UP|BTN_DPAD_UP=>keyboard.move_cursor(0,-1),KEY_DOWN|BTN_DPAD_DOWN=>keyboard.move_cursor(0,1),
+                            KEY_LEFT|BTN_DPAD_LEFT=>keyboard.move_cursor(-1,0),KEY_RIGHT|BTN_DPAD_RIGHT=>keyboard.move_cursor(1,0),
                             BTN_SOUTH=>{keyboard.activate_selected();if !keyboard.is_visible(){let n=keyboard_sink.type_text(keyboard.text())?;println!("[keyboard] injected {n} ASCII characters into focused app");}},KEY_BACKSPACE|BTN_SELECT=>keyboard.backspace(),
                             BTN_EAST|KEY_ESC|BTN_TL=>{keyboard.cancel();},
                             BTN_START|KEY_ENTER=>{let result=keyboard.submit();if let darkz_apex_input::keyboard::KeyboardResult::Submit(text)=result{let n=keyboard_sink.type_text(&text)?;println!("[keyboard] injected {n} ASCII characters into focused app");}},
