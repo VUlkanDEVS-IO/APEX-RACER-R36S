@@ -39,7 +39,7 @@ impl TouchEngine {
         let x = x.clamp(0, self.width as i32 - 1) as u16;
         let y = y.clamp(0, self.height as i32 - 1) as u16;
         let id = self.next_tracking_id;
-        self.next_tracking_id = self.next_tracking_id.wrapping_add(1).max(1);
+        self.next_tracking_id = if id >= 65535 { 1 } else { id + 1 };
         self.contacts[slot] = Contact { active:true, tracking_id:id, x, y };
         self.pending.push(ContactEvent::Down { slot:slot as u8, tracking_id:id, x, y });
         Ok(id)
