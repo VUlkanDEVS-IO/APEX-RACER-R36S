@@ -1,40 +1,70 @@
-# DARKZ Apex Input — Rust reconstruction
+# DARKZ Apex Input — Rust recreation track
 
-A clean Rust implementation track for the R36S input/compatibility layer. It does not redistribute the Unity game, its assets, or the proprietary NextOS loader. The existing Unity IL2CPP game remains an external runtime until a lawful source-level integration point is available.
+This branch reconstructs the R36S input compatibility layer in Rust while preserving the existing game/runtime and game data. It does not redistribute the Unity title or claim access to its proprietary source.
 
-## Reverse-engineering facts
+## Implemented in this stage
 
-- Target: ArkOS / RK3326 / ARM64 / 640x480 / Mali-G31.
-- Supplied game runtime: Unity 2021.3.16f1 IL2CPP ARM64, SDL2, OpenGL ES.
-- Controller: GO-Super Gamepad (484b:1100), observed at /dev/input/event2.
-- Observed Linux buttons: 304, 305, 307, 308, 310, 311. Right stick ABS axes: 3 and 4, approximately -1800..1800.
-- Earlier logs exposed a coordinate-space mismatch: one screen Y value exceeded 480. Calibration, origin, scale, rotation and clamping must be proven on device.
-- The BUILD010 profile is not proof that Unity accepts synthetic touch.
-- Existing native keyboard hooks were no-op stubs. A Rust keyboard model alone cannot draw or type into Unity; it needs a NextOS overlay/IME or supported JNI/SDL bridge.
+- GO-Super discovery by device name and USB ID; full EV_KEY / EV_ABS capability probe.
+- Non-grabbing evdev input reader with nonblocking drain and SYN_DROPPED handling.
+- Runtime pipeline: evdev -> coordinate transform -> gesture engine -> one Type-B uinput touchscreen.
+- Two independent touch slots with tracking IDs; press/release edges are preserved and move bursts are coalesced.
+- Tap, timed double tap, hold/drag, two-finger contact and independent second-finger movement.
+- Right stick drives the primary pointer; while holding physical B, physical A adds a second contact. Left stick positions the second contact, producing pinch/zoom input when moved relative to the first.
+- Calibration uses EVIOCGABS min/max, center normalization, inversion, rotation, axis swap and strict 640x480 clamping.
+- Virtual keyboard model plus a uinput keyboard sink for ASCII, shifted letters and common symbols (@, ., _, etc.).
+- UNIX datagram state channel for the NextOS overlay at /tmp/darkz-apex-keyboard.sock.
+- GLES2 overlay renderer in integration/nextos_keyboard_overlay.hpp, designed to be called by the NextOS render loop after the game frame and before eglSwapBuffers.
+- Monotonic event-age, event rate, batch rate and max batch telemetry. SIGINT/SIGTERM release all virtual contacts.
 
-## Rust core in this first stage
+## Controller mapping
 
-- Explicit GO-Super Linux key mapping, separate from SDL indices.
-- Coordinate normalization and panel clamping.
-- Independent Type-B contact lifecycle with unique tracking IDs (up to 10 logical contacts).
-- Linux uinput sink that creates one direct touchscreen, batches contact events into a single SYN_REPORT, and does not create a mouse pointer.
-- Bounded keyboard text/edit/shift/submit model.
-- Deterministic tests for mapping, contacts and text editing.
+| GO-Super control | Rust action |
+|---|---|
+| Right stick axes 3/4 | Primary touch pointer |
+| Left stick axes 0/1 | Second touch position while active |
+| B / BTN_SOUTH 304 | Primary touch down/up |
+| A / BTN_EAST 305 | Tap alone; second contact while B is held |
+| X / BTN_NORTH 307 | Timed double tap |
+| Y / BTN_WEST 308 | Timed double tap |
+| R1 / BTN_TR 311 | Continuous hold/drag |
+| L1 / BTN_TL 310 | Toggle keyboard overlay |
+| D-pad | Navigate keyboard while visible |
+| B | Activate selected key |
+| A | Cancel keyboard |
+| Select | Backspace |
+| Start | Submit text to the focused Unity input field |
 
-## Remaining Linux backend
+All codes are re-probed on the device; the table is a provisional mapping based on the GO-Super identity and earlier event logs. The gamepad is not EVIOCGRABbed, so the game continues receiving its native controller events.
 
-1. Enumerate /dev/input/event* and query device name, vendor/product, EV_KEY and EV_ABS capabilities.
-2. Read without EVIOCGRAB by default; handle SYN_DROPPED by resynchronizing state.
-3. Feed the existing uinput Type-B touchscreen sink from the evdev event loop; no mouse pointer device.
-4. Drain evdev promptly, coalesce only redundant MOVE events, preserve press/release edges and batch changed contacts into one SYN_REPORT.
-5. Implement tap, double tap, hold/drag, pinch, two-finger gestures and guaranteed release on exit/disconnect.
-6. Integrate keyboard rendering and text delivery through NextOS overlay/IME or a supported JNI hook.
+## NextOS keyboard overlay integration
 
-## Build
+The Rust process publishes KBD1|visible|row|column|text datagrams. The NextOS process must instantiate darkz::NextOSKeyboardOverlay once while its GLES2 context is current, then call:
+
+    keyboardOverlay.draw(screenWidth, screenHeight);
+
+Call it after rendering the Unity/NextOS scene and immediately before eglSwapBuffers(). This is a render-loop integration hook, not a separate fullscreen SDL process; that avoids creating a second display context on the R36S.
+
+The current repository contains the integration header, not the proprietary NextOS runtime source. Therefore the header is ready for inclusion, but the existing prebuilt NextOS binary has not been patched to call it yet. The Rust uinput keyboard can send text to the currently focused Unity text field, but a visible overlay requires this one render-loop hook.
+
+## Device requirements and safety
+
+- /dev/input/event* read access.
+- /dev/uinput write access.
+- Linux Type-B multitouch and uinput support.
+- GLES2 NextOS render loop for the visual keyboard.
+- The process is shared-input by default (does not EVIOCGRAB the gamepad).
+- On SYN_DROPPED or shutdown, virtual contacts are released to avoid stuck touches.
+
+## Build and test
 
     cd rust
-    cargo fmt --check
+    cargo fmt
     cargo test
     cargo build --release
+    cargo build --release --target aarch64-unknown-linux-gnu
 
-ARM64 packaging follows after Linux backend and hardware event tests pass. Keep existing C++ TouchBridge and game data untouched while this parallel Rust track is developed.
+Run darkz-apex-input --probe on the R36S to print the detected controller, every supported key/axis code and axis ranges. Run without arguments to start the bridge.
+
+## Hardware validation still required
+
+CI can verify compilation and deterministic state-machine tests, but only the actual R36S can validate kernel uinput permissions, Unity's acceptance of the virtual touchscreen, physical control mapping, visible overlay timing, and measured on-device event age / throughput. Do not replace the stable BUILD010 installation until these checks pass.
