@@ -32,17 +32,21 @@ impl ScreenTransform {
         }
     }
     pub fn map(&self, raw_x:i32, raw_y:i32) -> (u16,u16) {
-        let (mut x,mut y) = if self.swap_xy {
-            (self.raw_y.normalize(raw_y,self.width),self.raw_x.normalize(raw_x,self.height))
+        let (mut u,mut v) = if self.swap_xy {
+            (self.raw_y.normalize(raw_y,65535) as f64 / 65534.0,
+             self.raw_x.normalize(raw_x,65535) as f64 / 65534.0)
         } else {
-            (self.raw_x.normalize(raw_x,self.width),self.raw_y.normalize(raw_y,self.height))
+            (self.raw_x.normalize(raw_x,65535) as f64 / 65534.0,
+             self.raw_y.normalize(raw_y,65535) as f64 / 65534.0)
         };
-        match self.rotation {
-            Rotation::Deg0 => {},
-            Rotation::Deg90 => { let old=x; x=self.width-1-y.min(self.width-1); y=old.min(self.height-1); },
-            Rotation::Deg180 => { x=self.width-1-x; y=self.height-1-y; },
-            Rotation::Deg270 => { let old=x; x=y.min(self.width-1); y=self.height-1-old.min(self.height-1); },
-        }
+        let (x,y)=match self.rotation {
+            Rotation::Deg0 => (u,v),
+            Rotation::Deg90 => (1.0-v,u),
+            Rotation::Deg180 => (1.0-u,1.0-v),
+            Rotation::Deg270 => (v,1.0-u),
+        };
+        let x=(x*(self.width-1) as f64).round().clamp(0.0,(self.width-1) as f64) as u16;
+        let y=(y*(self.height-1) as f64).round().clamp(0.0,(self.height-1) as f64) as u16;
         (x.min(self.width-1),y.min(self.height-1))
     }
 }
