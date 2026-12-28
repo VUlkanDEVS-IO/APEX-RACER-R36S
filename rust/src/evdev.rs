@@ -95,7 +95,7 @@ impl EvdevReader {
         let mut out = Vec::with_capacity(64);
         loop {
             let n = unsafe { libc::read(self.file.as_raw_fd(), raw.as_mut_ptr().cast(), raw.len()) };
-            if n == 0 { break; }
+            if n == 0 { return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "evdev device disconnected")); }
             if n < 0 {
                 let err = io::Error::last_os_error();
                 if err.kind() == io::ErrorKind::WouldBlock { break; }
