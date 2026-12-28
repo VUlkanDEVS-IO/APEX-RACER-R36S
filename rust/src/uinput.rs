@@ -93,18 +93,20 @@ impl UInputTouch {
 
     /// Serialize a complete event batch and terminate it with one SYN_REPORT.
     pub fn emit(&mut self, events: &[ContactEvent]) -> io::Result<()> {
+        let mut now=libc::timeval{tv_sec:0,tv_usec:0};
+        unsafe{libc::gettimeofday(&mut now,ptr::null_mut());}
         let mut out = Vec::with_capacity(events.len() * 4 + 2);
         for item in events {
             match *item {
                 ContactEvent::Down { slot, tracking_id, x, y } => {
                     let i = slot as usize;
                     if i >= self.active.len() { return Err(io::Error::new(io::ErrorKind::InvalidInput, "slot out of range")); }
-                    out.push(event(EV_ABS, ABS_MT_SLOT, slot as i32));
-                    out.push(event(EV_ABS, ABS_MT_TRACKING_ID, tracking_id));
-                    out.push(event(EV_ABS, ABS_MT_POSITION_X, x as i32));
-                    out.push(event(EV_ABS, ABS_MT_POSITION_Y, y as i32));
+                    out.push(event(now, EV_ABS, ABS_MT_SLOT, slot as i32));
+                    out.push(event(now, EV_ABS, ABS_MT_TRACKING_ID, tracking_id));
+                    out.push(event(now, EV_ABS, ABS_MT_POSITION_X, x as i32));
+                    out.push(event(now, EV_ABS, ABS_MT_POSITION_Y, y as i32));
                     self.active[i] = true;
-                    if self.active.iter().filter(|v| **v).count() == 1 { out.push(event(EV_KEY, BTN_TOUCH, 1)); }
+                    if self.active.iter().filter(|v| **v).count() == 1 { out.push(event(now, EV_KEY, BTN_TOUCH, 1)); }
                 }
                 ContactEvent::Move { slot, x, y } => {
                     if slot as usize >= self.active.len() || !self.active[slot as usize] { continue; }
@@ -123,7 +125,7 @@ impl UInputTouch {
             }
         }
         if !out.is_empty() {
-            out.push(event(EV_SYN, SYN_REPORT, 0));
+            out.push(event(now, EV_SYN, SYN_REPORT, 0));
             let bytes = unsafe { slice::from_raw_parts(out.as_ptr().cast::<u8>(), out.len() * mem::size_of::<InputEvent>()) };
             let mut writer = &self.file;
             writer.write_all(bytes)?;
