@@ -52,6 +52,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
     let mut last_rx=rx.center; let mut last_ry=ry.center;
     let mut last_lx=lx.center; let mut last_ly=ly.center;
     let mut dropped=false;
+    let mut ignore_until_sync=false;
     println!("[runtime] Rust evdev -> gesture engine -> Type-B uinput, 640x480; shared evdev (no EVIOCGRAB)");
     println!("[mapping] B=touch; A=second contact while B held, otherwise touch; X/Y=double tap; R1=drag; L1=keyboard toggle");
     while RUNNING.load(Ordering::Relaxed){
@@ -67,7 +68,11 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
         
         for EvdevEvent{event_type,code,value,..} in events.iter().copied(){
             if event_type==EV_SYN && code==SYN_DROPPED{
-                gestures.release_all(); primary=false; secondary=false; dropped=true; continue;
+                gestures.release_all();primary=false;secondary=false;dropped=true;ignore_until_sync=true;continue;
+            }
+            if ignore_until_sync{
+                if event_type==EV_SYN && code==0{ignore_until_sync=false;}
+                continue;
             }
             if event_type==EV_ABS{
                 match code{
@@ -123,7 +128,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
         }
         if last_report.elapsed()>=Duration::from_secs(5){
             let m=metrics.snapshot();
-            println!("[metrics] events={} batches={} coalesced={} max_batch={} avg_event_age={}ms max_event_age={}ms rate={}ev/s",
+            println!("[metrics] touch_events={} batches={} coalesced_moves={} max_batch={} avg_event_age={}ms max_event_age={}ms raw_input_rate={}ev/s",
                 m.events,m.batches,m.coalesced_moves,m.max_batch,m.mean_latency_us/1000,m.max_latency_us/1000,m.input_events_per_second);
             last_report=Instant::now();
         }
