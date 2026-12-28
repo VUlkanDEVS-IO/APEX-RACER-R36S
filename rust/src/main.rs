@@ -174,9 +174,13 @@ fn capture(seconds:u64)->Result<(),Box<dyn std::error::Error>>{
 fn uinput_self_test()->Result<(),Box<dyn std::error::Error>>{
     let mut sink=UInputTouch::create("/dev/uinput",SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
     let mut engine=TouchEngine::new(SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
-    engine.down(0,320,240)?;engine.move_to(0,336,252)?;engine.up(0)?;
-    let batch=engine.drain();sink.emit(&batch)?;
-    println!("[uinput] created direct Type-B device and emitted {} lifecycle events; Unity reception is a separate hardware test",batch.len());
+    engine.down(0,320,240)?;
+    let down=engine.drain();sink.emit(&down)?;
+    engine.move_to(0,336,252)?;
+    let moved=engine.drain();sink.emit(&moved)?;
+    engine.up(0)?;
+    let up=engine.drain();sink.emit(&up)?;
+    println!("[uinput] created direct Type-B device and emitted {} lifecycle events in 3 SYN_REPORT batches; Unity reception is a separate hardware test",down.len()+moved.len()+up.len());
     Ok(())
 }
 fn main(){
