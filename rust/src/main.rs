@@ -10,7 +10,7 @@ use darkz_apex_input::{
     SCREEN_HEIGHT,SCREEN_WIDTH,
 };
 use std::{io,thread,time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
-const EV_ABS:u16=3; const EV_SYN:u16=0; const SYN_DROPPED:u16=3;
+const EV_KEY:u16=1; const EV_ABS:u16=3; const EV_SYN:u16=0; const SYN_DROPPED:u16=3;
 const BTN_SOUTH:u16=304; const BTN_EAST:u16=305; const BTN_NORTH:u16=307; const BTN_WEST:u16=308;
 const BTN_TL:u16=310; const BTN_TR:u16=311;
 const KEY_UP:u16=103; const KEY_DOWN:u16=108; const KEY_LEFT:u16=105; const KEY_RIGHT:u16=106;
