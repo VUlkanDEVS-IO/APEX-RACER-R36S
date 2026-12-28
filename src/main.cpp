@@ -404,7 +404,7 @@ int main(int argc, char** argv) {
         int y = mapAxis(ay.value, ymin, ymax, c.height, c.deadzone, c.invertY);
         router.setPointer(x, y);
 
-        std::cout << "DARKZ TouchBridge BUILD 008 ready. Cursor owner=loader; bridge emits touch only.\n";
+        std::cout << "DARKZ TouchBridge BUILD 009 ready. Cursor owner=loader; bridge emits touch only.\n";
         std::cout << "[touch] primary: tap=" << c.tap << "/" << c.tapAlt
                   << " double=" << c.doubleTap << "/" << c.doubleTapAlt
                   << " hold=" << c.hold << "; secondary button=" << c.secondaryTouch
