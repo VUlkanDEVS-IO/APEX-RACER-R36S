@@ -3,7 +3,6 @@ use std::{fs::OpenOptions,io::{self,Write},mem,os::{fd::AsRawFd,raw::c_char},ptr
 const EV_SYN:u16=0; const EV_KEY:u16=1; const SYN_REPORT:u16=0;
 const UI_SET_EVBIT:libc::c_ulong=0x4004_5564; const UI_SET_KEYBIT:libc::c_ulong=0x4004_5565;
 const UI_DEV_CREATE:libc::c_ulong=0x5501; const UI_DEV_DESTROY:libc::c_ulong=0x5502;
-const KEY_MAX:usize=0x2ff;
 #[repr(C)] #[derive(Clone,Copy)] struct InputId{bustype:u16,vendor:u16,product:u16,version:u16}
 #[repr(C)] struct UInputUserDev{name:[c_char;80],id:InputId,ff_effects_max:u32,absmax:[i32;64],absmin:[i32;64],absfuzz:[i32;64],absflat:[i32;64]}
 #[repr(C)] #[derive(Clone,Copy)] struct InputEvent{time:libc::timeval,type_:u16,code:u16,value:i32}
