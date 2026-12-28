@@ -62,3 +62,18 @@ impl VirtualKeyboard {
         if self.text.len() + value.len() <= self.max_bytes { self.text.push_str(value); }
     }
 }
+
+#[cfg(test)]
+mod symbol_tests {
+    use super::*;
+    #[test]
+    fn shift_number_row_produces_email_symbols() {
+        let mut kb=VirtualKeyboard::new();
+        kb.toggle_shift();
+        kb.press("2");
+        assert_eq!(kb.text(),"@");
+        kb.press("SHIFT");
+        kb.press(".");
+        assert_eq!(kb.text(),"@.");
+    }
+}
