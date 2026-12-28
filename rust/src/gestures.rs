@@ -96,6 +96,7 @@ impl GestureEngine {
         Ok(())
     }
     pub fn drain(&mut self)->Vec<ContactEvent>{self.touch.drain()}
+    pub fn take_coalesced_moves(&mut self)->u64{self.touch.take_coalesced_moves()}
     pub fn release_all(&mut self){
         self.touch.release_all();self.primary_down=false;self.second_active=false;
         self.pending_double=None;self.double_release=None;
