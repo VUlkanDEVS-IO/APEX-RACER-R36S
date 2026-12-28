@@ -2,7 +2,7 @@
 use std::{fs::{self, OpenOptions}, io, os::fd::AsRawFd, os::unix::fs::OpenOptionsExt, path::PathBuf, mem, ptr};
 
 const EVIOCGNAME_LEN: usize = 256;
-const EVIOCGID: libc::c_ulong = (2u64 << 30 | (8u64 << 16) | (b'E' as u64 << 8) | 0x02) as libc::c_ulong;
+const EVIOCGID: libc::c_ulong = (2u64 << 30 | (8u64 << 16) | ((b'E' as u64) << 8) | 0x02) as libc::c_ulong;
 const EV_KEY: u16 = 1;
 const EV_ABS: u16 = 3;
 const EV_SYN: u16 = 0;
