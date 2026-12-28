@@ -152,6 +152,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
     }
     gestures.release_all();let _=send(&mut gestures,&mut touch);keyboard.close();let _=keyboard_publisher.publish(&keyboard);
     println!("[runtime] stopped; virtual contacts released");
+    Ok(())
 }
 fn main(){
     if std::env::args().any(|a|a=="--probe"){
