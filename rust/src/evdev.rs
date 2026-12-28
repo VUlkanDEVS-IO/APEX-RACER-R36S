@@ -24,6 +24,7 @@ impl EvdevEvent {
     pub fn is_syn_dropped(&self) -> bool { self.event_type == EV_SYN && self.code == SYN_DROPPED }
 }
 
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AxisInfo { pub value:i32, pub min:i32, pub max:i32, pub fuzz:i32, pub flat:i32, pub resolution:i32 }
 
