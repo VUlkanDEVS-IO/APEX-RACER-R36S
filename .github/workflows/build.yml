@@ -25,18 +25,18 @@ jobs:
           file build-arm64/darkz-touchbridge
           aarch64-linux-gnu-readelf -l build-arm64/darkz-touchbridge | grep -q 'Requesting program interpreter' && { echo 'ERROR: dynamic ELF interpreter present'; exit 1; } || true
           aarch64-linux-gnu-readelf -d build-arm64/darkz-touchbridge | grep NEEDED && { echo 'ERROR: dynamic dependencies present'; exit 1; } || true
-      - name: Assemble BUILD 008 package
+      - name: Assemble BUILD 009 package
         run: |
-          mkdir -p dist/APEX-RACER-R36S-CONTROLS-BUILD008
-          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-CONTROLS-BUILD008/
-          cp config/apexracer.ini dist/APEX-RACER-R36S-CONTROLS-BUILD008/
-          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-CONTROLS-BUILD008/
-          cp README.md dist/APEX-RACER-R36S-CONTROLS-BUILD008/README.txt
-          cp docs/BUILD008_SINGLE_CURSOR_MULTITOUCH.md dist/APEX-RACER-R36S-CONTROLS-BUILD008/
-          cp docs/TEST_ON_R36S.md dist/APEX-RACER-R36S-CONTROLS-BUILD008/
-          chmod +x dist/APEX-RACER-R36S-CONTROLS-BUILD008/run-touchbridge.sh
-          cd dist && zip -qr APEX-RACER-R36S-CONTROLS-BUILD008.zip APEX-RACER-R36S-CONTROLS-BUILD008
+          mkdir -p dist/APEX-RACER-R36S-CONTROLS-BUILD009
+          cp build-arm64/darkz-touchbridge dist/APEX-RACER-R36S-CONTROLS-BUILD009/
+          cp config/apexracer.ini dist/APEX-RACER-R36S-CONTROLS-BUILD009/
+          cp packaging/run-touchbridge.sh dist/APEX-RACER-R36S-CONTROLS-BUILD009/
+          cp README.md dist/APEX-RACER-R36S-CONTROLS-BUILD009/README.txt
+          cp docs/BUILD009_SINGLE_CURSOR_MULTITOUCH.md dist/APEX-RACER-R36S-CONTROLS-BUILD009/
+          cp docs/TEST_ON_R36S.md dist/APEX-RACER-R36S-CONTROLS-BUILD009/
+          chmod +x dist/APEX-RACER-R36S-CONTROLS-BUILD009/run-touchbridge.sh
+          cd dist && zip -qr APEX-RACER-R36S-CONTROLS-BUILD009.zip APEX-RACER-R36S-CONTROLS-BUILD009
       - uses: actions/upload-artifact@v4
         with:
-          name: APEX-RACER-R36S-CONTROLS-BUILD008
-          path: dist/APEX-RACER-R36S-CONTROLS-BUILD008.zip
+          name: APEX-RACER-R36S-CONTROLS-BUILD009
+          path: dist/APEX-RACER-R36S-CONTROLS-BUILD009.zip
