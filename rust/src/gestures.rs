@@ -14,7 +14,7 @@ impl GestureEngine {
     pub fn new(transform:ScreenTransform)->Self {
         Self{transform,touch:TouchEngine::new(transform.width,transform.height,2).expect("valid display geometry"),
             pointer:Pointer{x:0,y:0,down:false,last_tap:None,last_emit:Instant::now()},
-            second_active:false,pinch_radius:48,keyboard_toggle:false}
+            second_active:false,pinch_radius:48,keyboard_toggle:false,pending_double:None,double_release:None}
     }
     pub fn pointer_move(&mut self,raw_x:i32,raw_y:i32)->Result<(), &'static str>{
         self.pointer.x=raw_x; self.pointer.y=raw_y;
@@ -33,7 +33,7 @@ impl GestureEngine {
             GestureButton::Tap if pressed => self.begin_primary()?,
             GestureButton::Tap => self.end_primary()?,
             GestureButton::DoubleTap if pressed => { self.begin_primary()?; },
-            GestureButton::DoubleTap => { self.end_primary()?; self.pointer.last_tap=Some(Instant::now()); },
+            GestureButton::DoubleTap => { self.end_primary()?; self.pending_double=Some(Instant::now()+Duration::from_millis(90)); },
             GestureButton::HoldDrag if pressed => self.begin_primary()?,
             GestureButton::HoldDrag => self.end_primary()?,
             GestureButton::SecondaryContact if pressed => self.begin_secondary()?,
@@ -69,6 +69,15 @@ impl GestureEngine {
             let r=self.pinch_radius;
             self.touch.move_to(1,(x as i32+r).clamp(0,self.transform.width as i32-1),(y as i32+r/2).clamp(0,self.transform.height as i32-1))?;
         } Ok(())
+    }
+    pub fn secondary_move(&mut self,raw_x:i32,raw_y:i32)->Result<(), &'static str>{
+        if self.second_active { let (x,y)=self.transform.map(raw_x,raw_y); self.touch.move_to(1,x as i32,y as i32)?; } Ok(())
+    }
+    pub fn tick(&mut self)->Result<(), &'static str>{
+        let now=Instant::now();
+        if self.pending_double.is_some_and(|t|now>=t) { self.pending_double=None; self.begin_primary()?; self.double_release=Some(now+Duration::from_millis(45)); }
+        if self.double_release.is_some_and(|t|now>=t) { self.double_release=None; self.end_primary()?; }
+        Ok(())
     }
     pub fn keyboard_visible(&self)->bool {self.keyboard_toggle}
     pub fn drain(&mut self)->Vec<ContactEvent>{self.touch.drain()}
