@@ -22,12 +22,12 @@ static RUNNING:AtomicBool=AtomicBool::new(true);
 extern "C" fn stop_signal(_:libc::c_int){RUNNING.store(false,Ordering::Relaxed);}
 fn monotonic_ms()->i64{let mut ts=libc::timespec{tv_sec:0,tv_nsec:0};unsafe{libc::clock_gettime(libc::CLOCK_MONOTONIC,&mut ts);}ts.tv_sec as i64*1000+ts.tv_nsec as i64/1_000_000}
 
-fn calibration(min:i32,max:i32)->AxisCalibration {
+fn calibration(min:i32,max:i32,flat:i32)->AxisCalibration {
     let center=(min+max)/2;
-    AxisCalibration{min,center,max,invert:false}
+    AxisCalibration{min,center,max,deadzone:flat.max(48),invert:false}
 }
 fn axis_or_default(reader:&EvdevReader,code:u16)->AxisCalibration{
-    reader.axis_info(code).map(|a|calibration(a.min,a.max)).unwrap_or(AxisCalibration{min:-1800,center:0,max:1800,invert:false})
+    reader.axis_info(code).map(|a|calibration(a.min,a.max,a.flat)).unwrap_or(AxisCalibration{min:-1800,center:0,max:1800,deadzone:64,invert:false})
 }
 fn send(engine:&mut GestureEngine,sink:&mut UInputTouch)->io::Result<(usize,u64)>{
     let events=engine.drain();let count=events.len();let coalesced=engine.take_coalesced_moves();if count>0{sink.emit(&events)?;}Ok((count,coalesced))
@@ -59,7 +59,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
     while RUNNING.load(Ordering::Relaxed){
         let mut pfd=libc::pollfd{fd:reader.as_raw_fd(),events:libc::POLLIN,revents:0};
         let _poll_start=Instant::now();
-        let rc=unsafe{libc::poll(&mut pfd,1,8)};
+        let rc=unsafe{libc::poll(&mut pfd,1,2)};
         if rc<0{
             let err=io::Error::last_os_error();
             if err.kind()==io::ErrorKind::Interrupted{continue;} return Err(err.into());
