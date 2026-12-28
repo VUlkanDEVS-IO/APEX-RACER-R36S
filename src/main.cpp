@@ -42,8 +42,10 @@ struct Config {
     int yMin = 0;
     int yMax = 0;
     int deadzone = 3500;
-    int tap = BTN_WEST;
+    int tap = BTN_SOUTH;
+    int tapAlt = BTN_EAST;
     int doubleTap = BTN_NORTH;
+    int doubleTapAlt = BTN_WEST;
     int hold = BTN_TR;
     int tapMs = 45;
     int doubleGapMs = 110;
@@ -109,7 +111,9 @@ static bool loadConfig(const char* path, Config& c) {
             else if (section == "pointer" && k == "invert_x") c.invertX = boolean(v);
             else if (section == "pointer" && k == "invert_y") c.invertY = boolean(v);
             else if (section == "buttons" && k == "tap") c.tap = std::stoi(v);
+            else if (section == "buttons" && k == "tap_alt") c.tapAlt = std::stoi(v);
             else if (section == "buttons" && k == "double_tap") c.doubleTap = std::stoi(v);
+            else if (section == "buttons" && k == "double_tap_alt") c.doubleTapAlt = std::stoi(v);
             else if (section == "buttons" && k == "hold") c.hold = std::stoi(v);
             else if (section == "gestures" && k == "tap_ms") c.tapMs = std::stoi(v);
             else if (section == "gestures" && k == "double_gap_ms") c.doubleGapMs = std::stoi(v);
@@ -119,11 +123,13 @@ static bool loadConfig(const char* path, Config& c) {
         }
     }
 
-    const bool gestureCodesValid =
-        c.tap > 0 && c.tap <= KEY_MAX &&
-        c.doubleTap > 0 && c.doubleTap <= KEY_MAX &&
-        c.hold > 0 && c.hold <= KEY_MAX &&
-        c.tap != c.doubleTap && c.tap != c.hold && c.doubleTap != c.hold;
+    const int gestureCodes[] = {c.tap, c.tapAlt, c.doubleTap, c.doubleTapAlt, c.hold};
+    bool gestureCodesValid = true;
+    for (std::size_t i = 0; i < sizeof(gestureCodes) / sizeof(gestureCodes[0]); ++i) {
+        if (gestureCodes[i] <= 0 || gestureCodes[i] > KEY_MAX) gestureCodesValid = false;
+        for (std::size_t j = i + 1; j < sizeof(gestureCodes) / sizeof(gestureCodes[0]); ++j)
+            if (gestureCodes[i] == gestureCodes[j]) gestureCodesValid = false;
+    }
     const bool secondaryValid =
         c.secondaryTouch >= 0 && c.secondaryTouch <= KEY_MAX &&
         (c.secondaryTouch == 0 ||
@@ -386,7 +392,8 @@ int main(int argc, char** argv) {
         Touchscreen touch(c);
         MultiTouchTracker<Touchscreen> contacts(touch);
         GestureMachine<MultiTouchTracker<Touchscreen>> gestures(
-            contacts, c.tap, c.doubleTap, c.hold, c.tapMs, c.doubleGapMs, c.debounceMs);
+            contacts, c.tap, c.tapAlt, c.doubleTap, c.doubleTapAlt, c.hold,
+            c.tapMs, c.doubleGapMs, c.debounceMs);
         TouchControlRouter<MultiTouchTracker<Touchscreen>,
             GestureMachine<MultiTouchTracker<Touchscreen>>> router(
                 contacts, gestures, c.secondaryTouch, c.width, c.height,
@@ -398,7 +405,8 @@ int main(int argc, char** argv) {
         router.setPointer(x, y);
 
         std::cout << "DARKZ TouchBridge BUILD 008 ready. Cursor owner=loader; bridge emits touch only.\n";
-        std::cout << "[touch] primary: tap=" << c.tap << " double=" << c.doubleTap
+        std::cout << "[touch] primary: tap=" << c.tap << "/" << c.tapAlt
+                  << " double=" << c.doubleTap << "/" << c.doubleTapAlt
                   << " hold=" << c.hold << "; secondary button=" << c.secondaryTouch
                   << " mode=" << (c.secondaryMotion == SecondaryMotion::Fixed ? "fixed" :
                                    c.secondaryMotion == SecondaryMotion::FollowPointer ? "follow" : "mirror")
