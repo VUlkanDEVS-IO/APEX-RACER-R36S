@@ -49,7 +49,10 @@ impl VirtualKeyboard {
         else if key == "SHIFT" { self.toggle_shift(); }
         else if key == "ENTER" { self.visible=false; }
         else if key.chars().count() == 1 {
-            if self.shift { self.append(&key.to_uppercase()); } else { self.append(key); }
+            if self.shift {
+                let shifted = match key { "1"=>"!", "2"=>"@", "3"=>"#", "4"=>"$", "5"=>"%", "6"=>"^", "7"=>"&", "8"=>"*", "9"=>"(", "0"=>")", "-"=>"_", "="=>"+", _=>"" };
+                if shifted.is_empty() { self.append(&key.to_uppercase()); } else { self.append(shifted); }
+            } else { self.append(key); }
         }
     }
     pub fn activate_selected(&mut self) { let key = self.selected_key(); self.press(key); }
