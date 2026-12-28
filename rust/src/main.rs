@@ -26,6 +26,9 @@ fn calibration(min:i32,max:i32,flat:i32)->AxisCalibration {
     let center=(min+max)/2;
     AxisCalibration{min,center,max,deadzone:flat.max(48),invert:false}
 }
+fn env_i32(name:&str,default:i32)->i32{std::env::var(name).ok().and_then(|v|v.parse().ok()).unwrap_or(default)}
+fn env_f32(name:&str,default:f32)->f32{std::env::var(name).ok().and_then(|v|v.parse::<f32>().ok()).filter(|v|v.is_finite()).unwrap_or(default)}
+fn env_bool(name:&str,default:bool)->bool{std::env::var(name).ok().map(|v|matches!(v.as_str(),"1"|"true"|"yes"|"on")).unwrap_or(default)}
 fn axis_or_default(reader:&EvdevReader,code:u16)->AxisCalibration{
     reader.axis_info(code).map(|a|calibration(a.min,a.max,a.flat)).unwrap_or(AxisCalibration{min:-1800,center:0,max:1800,deadzone:64,invert:false})
 }
@@ -42,6 +45,15 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
     let lx=axis_or_default(&reader,0); let ly=axis_or_default(&reader,1);
     let mut transform=ScreenTransform::r36s_default();
     transform.raw_x=rx; transform.raw_y=ry; transform.raw_y.invert=true;
+    transform.origin_x=env_i32("DARKZ_TOUCH_ORIGIN_X",0);
+    transform.origin_y=env_i32("DARKZ_TOUCH_ORIGIN_Y",0);
+    transform.scale_x=env_f32("DARKZ_TOUCH_SCALE_X",1.0).clamp(0.1,3.0);
+    transform.scale_y=env_f32("DARKZ_TOUCH_SCALE_Y",1.0).clamp(0.1,3.0);
+    transform.swap_xy=env_bool("DARKZ_TOUCH_SWAP_XY",false);
+    transform.raw_x.invert=env_bool("DARKZ_TOUCH_INVERT_X",false);
+    transform.raw_y.invert=env_bool("DARKZ_TOUCH_INVERT_Y",true);
+    transform.rotation=match env_i32("DARKZ_TOUCH_ROTATION",0){90=>darkz_apex_input::geometry::Rotation::Deg90,180=>darkz_apex_input::geometry::Rotation::Deg180,270=>darkz_apex_input::geometry::Rotation::Deg270,_=>darkz_apex_input::geometry::Rotation::Deg0};
+    println!("[calibration] origin=({}, {}) scale=({}, {}) rotation={:?} swap_xy={}",transform.origin_x,transform.origin_y,transform.scale_x,transform.scale_y,transform.rotation,transform.swap_xy);
     let mut gestures=GestureEngine::new(transform);
     let mut touch=UInputTouch::create("/dev/uinput",SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
     let mut keyboard=VirtualKeyboard::new();
