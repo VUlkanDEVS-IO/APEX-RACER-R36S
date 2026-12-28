@@ -1,7 +1,7 @@
 //! Linux uinput Type-B touchscreen sink. Emits direct-touch contacts only:
 //! no REL_X/REL_Y, BTN_LEFT, or independent mouse pointer is created.
 use crate::touch::ContactEvent;
-use std::{fs::{File, OpenOptions}, io::{self, Write}, mem, os::fd::AsRawFd, os::raw::c_char, ptr, slice};
+use std::{fs::{File, OpenOptions}, io::{self, Write}, mem, os::fd::AsRawFd, os::raw::c_char, slice};
 
 const EV_SYN: u16 = 0;
 const EV_KEY: u16 = 1;
@@ -46,11 +46,7 @@ fn ioctl_int(file: &File, request: libc::c_ulong, value: libc::c_int) -> io::Res
     let rc = unsafe { libc::ioctl(file.as_raw_fd(), request, value) };
     if rc < 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
 }
-fn event(type_: u16, code: u16, value: i32) -> InputEvent {
-    let mut time = libc::timeval { tv_sec: 0, tv_usec: 0 };
-    unsafe { libc::gettimeofday(&mut time, ptr::null_mut()); }
-    InputEvent { time, type_, code, value }
-}
+fn event(time:libc::timeval,type_:u16,code:u16,value:i32)->InputEvent{InputEvent{time,type_,code,value}}
 
 pub struct UInputTouch {
     file: File,
