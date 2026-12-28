@@ -21,7 +21,7 @@ class NextOSKeyboardOverlay {
     static constexpr const char* socketPath="/tmp/darkz-apex-keyboard.sock";
 
     static unsigned char glyph(char c,int r){
-        static const unsigned char font[36][7]={
+        static const unsigned char font[][7]={
           {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},
           {30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},
           {14,17,16,23,17,17,15},{17,17,17,31,17,17,17},{14,4,4,4,4,4,14},
