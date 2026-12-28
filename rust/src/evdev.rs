@@ -73,6 +73,13 @@ impl EvdevReader {
 
     pub fn path(&self) -> &std::path::Path { &self.path }
     pub fn as_raw_fd(&self) -> i32 { self.file.as_raw_fd() }
+    pub fn supported_codes(&self,event_type:u16,max_code:u16)->io::Result<Vec<u16>> {
+        let mut bits=[0u8;96];
+        let request=((2u64<<30)|((bits.len() as u64)<<16)|((b'E' as u64)<<8)|(0x20+event_type as u64)) as libc::c_ulong;
+        let rc=unsafe{libc::ioctl(self.file.as_raw_fd(),request,bits.as_mut_ptr())};
+        if rc<0{return Err(io::Error::last_os_error());}
+        Ok((0..=max_code).filter(|code|bits[*code as usize/8]&(1u8<<(*code as usize%8))!=0).collect())
+    }
     pub fn axis_info(&self, code:u16) -> io::Result<AxisInfo> {
         let mut info=AxisInfo::default();
         let request=(EVIOCGABS_BASE + code as u64) as libc::c_ulong;
