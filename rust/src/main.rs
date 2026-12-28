@@ -62,9 +62,9 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
             }
             if event_type==EV_ABS{
                 match code{
-                    3=>{last_rx=value;let (x,y)=transform.map(last_rx,last_ry);gestures.pointer_move(x as i32,y as i32)?;},
+                    3=>{last_rx=value;let (x,y)=transform.map(last_rx,last_ry);gestures.pointer_move(last_rx,last_ry)?;},
                     4=>{last_ry=value;let (x,y)=transform.map(last_rx,last_ry);gestures.pointer_move(x as i32,y as i32)?;},
-                    0=>{last_lx=value;if secondary{let sx=lx.normalize(last_lx,SCREEN_WIDTH);let sy=ly.normalize(last_ly,SCREEN_HEIGHT);gestures.secondary_move(sx as i32,sy as i32)?;}},
+                    0=>{last_lx=value;if secondary{let sx=lx.normalize(last_lx,SCREEN_WIDTH);let sy=ly.normalize(last_ly,SCREEN_HEIGHT);gestures.secondary_move_screen(sx as i32,sy as i32)?;}},
                     1=>{last_ly=value;if secondary{let sx=lx.normalize(last_lx,SCREEN_WIDTH);let sy=ly.normalize(last_ly,SCREEN_HEIGHT);gestures.secondary_move(sx as i32,sy as i32)?;}},
                     _=>{}
                 }
@@ -76,7 +76,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
                         match code{
                             KEY_UP=>keyboard.move_cursor(0,-1),KEY_DOWN=>keyboard.move_cursor(0,1),
                             KEY_LEFT=>keyboard.move_cursor(-1,0),KEY_RIGHT=>keyboard.move_cursor(1,0),
-                            BTN_SOUTH=>keyboard.activate_selected(),KEY_BACKSPACE=>keyboard.backspace(),
+                            BTN_SOUTH=>{keyboard.activate_selected();if !keyboard.is_visible(){let n=keyboard_sink.type_text(keyboard.text())?;println!("[keyboard] injected {n} ASCII characters into focused app");}},KEY_BACKSPACE=>keyboard.backspace(),
                             KEY_ENTER=>{let result=keyboard.submit();if let darkz_apex_input::keyboard::KeyboardResult::Submit(text)=result{let n=keyboard_sink.type_text(&text)?;println!("[keyboard] injected {n} ASCII characters into focused app");}},
                             KEY_ESC=>{keyboard.cancel();},
                             _=>{}
@@ -85,7 +85,7 @@ fn run()->Result<(),Box<dyn std::error::Error>>{
                     continue;
                 }
                 match code{
-                    BTN_SOUTH=>{gestures.button(GestureButton::Tap,pressed)?;primary=pressed;},
+                    BTN_SOUTH=>{gestures.button(GestureButton::Tap,pressed)?;primary=pressed;if !pressed{secondary=false;}},
                     BTN_EAST=>{
                         if pressed && primary {gestures.button(GestureButton::SecondaryContact,true)?;secondary=true;}
                         else if !pressed && secondary {gestures.button(GestureButton::SecondaryContact,false)?;secondary=false;}
