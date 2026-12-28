@@ -10,6 +10,8 @@ on:
   pull_request:
     paths:
       - "rust/**"
+      - "integration/**"
+      - "tests/keyboard_overlay_syntax.cpp"
       - ".github/workflows/rust.yml"
   workflow_dispatch:
 
