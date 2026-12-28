@@ -136,7 +136,6 @@ impl UInputTouch {
         for (slot, active) in self.active.iter_mut().enumerate() {
             if *active {
                 events.push(ContactEvent::Up { slot: slot as u8, tracking_id: -1 });
-                *active = false;
             }
         }
         self.emit(&events)
