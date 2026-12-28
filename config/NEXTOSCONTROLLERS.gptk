@@ -1,0 +1,67 @@
+# BUILD010 - Native pointer click for the R36S GO-Super controller.
+# Logical Xbox A is the user's physical B/confirm button on this R36S.
+format = NEXTOS_CONTROLLERS/4
+port = partyhard
+CONTROL_STANDARD = xbox
+GLYPH_STYLE = xbox
+AUTHORITY = nextos
+CONTEXT_POLICY = unified
+
+[base]
+A = native
+B = native
+X = native
+Y = native
+L1 = native
+R1 = native
+L3 = native
+R3 = native
+START = native
+SELECT = native
+GUIDE = native
+UP = native
+DOWN = native
+LEFT = native
+RIGHT = native
+
+[override.menu]
+A = action:partyhard.click
+stick.right.vector = action:partyhard.cursor
+
+[stick.left]
+mode = vector
+vector = native
+up = null
+down = null
+left = null
+right = null
+enter_threshold = 0.55
+exit_threshold = 0.40
+diagonal = 8way
+tie_break = horizontal
+
+[stick.right]
+mode = vector
+vector = native
+up = null
+down = null
+left = null
+right = null
+enter_threshold = 0.55
+exit_threshold = 0.40
+diagonal = 8way
+tie_break = horizontal
+
+[trigger.left]
+mode = analog
+analog = native
+digital = null
+enter_threshold = 0.55
+exit_threshold = 0.40
+
+[trigger.right]
+mode = analog
+analog = native
+digital = null
+enter_threshold = 0.55
+exit_threshold = 0.40

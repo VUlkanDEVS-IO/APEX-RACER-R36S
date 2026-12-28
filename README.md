@@ -1,30 +1,22 @@
-# APEX RACER — DARKZ R36S Controls
+# APEX RACER - DARKZ R36S Controls
 
-Input compatibility for the existing Apex Racer Unity/NextOS port on R36S / ArkOS.
+## BUILD010 - native pointer click
 
-## BUILD 009 — reliable A/B touch click, single cursor
+BUILD010 corrects the menu click route for the GO-Super gamepad used by this R36S. The previous owner profile left every menu control native and did not bind any available face button to the runtime's cursor-click sink. This controller does not report a physical R3/thumb-stick button.
 
-- The original NextOS loader remains the sole owner of the visible cursor; R3 still toggles cursor visibility as before.
-- TouchBridge shares the physical GO-Super Gamepad with Unity and creates one virtual Type-B direct-touch device. It never creates a mouse or a second visible pointer.
-- **A and B both generate one direct-touch click** at the current right-stick cursor position.
-- X and Y generate double-tap; R1 holds the primary touch for drag.
-- The detected R36S gamepad exposes EV_KEY codes 304, 305, 307, 308, 310 and 311. The profile uses the standard BTN_* positional mapping below.
-- Secondary contact is disabled by default because this controller firmware does not advertise BTN_THUMBL (317). Do not assume a working L3/finger action on this hardware.
-- Native gamepad access remains shared; exclusive grabbing is disabled. Native movement and look remain available.
-- Shutdown and cancellation release active touch contacts.
+- Right stick moves the one native NextOS cursor in menus.
+- **Physical B** (logical Xbox A/south on this R36S) clicks at the native cursor position in menus.
+- **Physical A** (logical Xbox B/east) remains Back/Cancel.
+- Gameplay mappings remain native; the menu click override does not leak into gameplay.
+- The TouchBridge helper is disabled by the installer to avoid a second touch path that is not synchronized with the native cursor. Its files are not deleted.
+- Installer and rollback scripts preserve the pre-build profile and environment files.
 
-## Controls
+Install the package by running sh install-build010.sh from the extracted folder. Restart Apex Racer from EmulationStation to reload the NextOS owner profile. To revert, run sh restore-build010.sh.
 
-| Physical control | Linux EV_KEY | Action |
-|---|---:|---|
-| A | BTN_SOUTH (304) | Single touch / click |
-| B | BTN_EAST (305) | Single touch / click |
-| Y | BTN_NORTH (307) | Double-tap |
-| X | BTN_WEST (308) | Double-tap |
-| R1 | BTN_TR (311) | Hold / drag |
-| Right stick | ABS_RX / ABS_RY | Position at loader cursor coordinates |
-| R3 | Loader-owned | Cursor visibility toggle; not a click |
+## Change Username keyboard
 
-## Validation
+The virtual keyboard is **not yet included** in BUILD010. The current NextOS runtime source has a keyboard renderer, but its input-state functions are no-op stubs. Making text entry work requires rebuilding the native scaryteacher3d-nextos runtime, not changing the TouchBridge configuration. See docs/KEYBOARD_RUNTIME_STATUS.md.
 
-Host tests cover both A/B click aliases, X/Y double-tap aliases, R1 hold/drag, routing, multitouch slot lifecycle and cancellation. The R36S input capability scan confirmed the controller name and available button codes; the final acceptance test must still confirm that the virtual touchscreen is enumerated by the running game and that taps activate its UI. Host tests alone cannot prove Unity runtime delivery.
+## CI
+
+The workflow validates the owner profile and installer scripts, runs the existing C++ helper tests, and packages the BUILD010 profile installer. The helper binary is not started by the BUILD010 installer.
