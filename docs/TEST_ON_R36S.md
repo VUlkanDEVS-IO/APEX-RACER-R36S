@@ -1,13 +1,17 @@
-# R36S validation — developer kit only
+# R36S validation — BUILD 008
 
-This first ARM64 package is a TouchBridge diagnostic prototype, not a replacement Apex Racer port and not yet a validated fix. It does not include the game, Unity assets, or the original loader, and it does not patch the original port launcher.
+The handheld is currently without battery. The host tests can be completed first, but the physical checks below must remain pending until the R36S has power.
 
 1. Keep a backup of the working Apex Racer installation.
-2. Confirm the controller event node and axis/button codes with evtest. Never assume event3.
-3. Ensure /dev/uinput exists and is writable (ArkOS may require root).
-4. Edit apexracer.ini with the correct event path and actual ABS/BTN codes.
-5. Run run-touchbridge.sh in a controlled test session.
-6. Confirm a virtual touchscreen appears in /proc/bus/input/devices and inspect its events with evtest.
-7. Only after the OS sees correct events, test whether the Unity loader forwards them to the game.
+2. Confirm /dev/uinput exists and is writable.
+3. Run darkz-touchbridge --list-devices; identify GO-Super Gamepad by name, not by an assumed event number.
+4. Run darkz-touchbridge --probe /dev/input/eventN 10; press X, Y, R1, and L3 separately and record the raw EV_KEY values.
+5. Confirm the configured Linux codes (X 308, Y 307, R1 311, L3 317); change controls/apexracer.ini if the actual codes differ.
+6. Confirm the original loader cursor is still the only visible cursor: right stick moves it, R3 clicks it.
+7. Confirm X activates a direct touch at the visible cursor position, Y double-taps, and R1 holds/drags.
+8. Confirm L3 holds the second finger, including L3+X/Y/R1, and both contacts release independently.
+9. Confirm the virtual touchscreen appears in /proc/bus/input/devices and Unity receives its events.
+10. Confirm left-stick movement, right-stick look, D-pad, A Submit, and B Cancel remain native.
+11. Only after successful acceptance should the user regard the control map as calibrated for their R36S.
 
-Current prototype supports one virtual contact: tap, double-tap, hold/release, and movement while held. It does not yet implement independent multi-touch contacts, a visual overlay, or a configurable per-button coordinate editor. Do not treat it as a finished port.
+Do not interpret the PC test suite as proof of R36S hardware acceptance. Key codes, uinput permissions, cursor/touch alignment, and Unity delivery remain device-dependent.
