@@ -83,6 +83,7 @@ public:
     ~NextOSKeyboardOverlay(){if(fd_>=0)close(fd_);unlink(socketPath);}
     void draw(int width,int height){
         pollState();if(!visible_)return;
+        const GLboolean oldScissor=glIsEnabled(GL_SCISSOR_TEST);GLfloat oldClear[4]{};glGetFloatv(GL_COLOR_CLEAR_VALUE,oldClear);
         const int panelY=height-218;
         rect(6,panelY,width-12,212,height,.035f,.045f,.055f);
         rect(12,panelY+6,width-24,24,height,.08f,.12f,.10f);
@@ -106,7 +107,8 @@ public:
                 drawText(x+std::max(2,(kw-textW)/2),keyY[row]+10,label,1,height,.95f,.98f,.95f);
             }
         }
-        glDisable(GL_SCISSOR_TEST);
+        glClearColor(oldClear[0],oldClear[1],oldClear[2],oldClear[3]);
+        if(oldScissor)glEnable(GL_SCISSOR_TEST);else glDisable(GL_SCISSOR_TEST);
     }
 };
 } // namespace darkz
