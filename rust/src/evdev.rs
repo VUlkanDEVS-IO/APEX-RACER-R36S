@@ -60,7 +60,7 @@ impl EvdevReader {
     }
 
     fn from_file(file: File, path: PathBuf) -> io::Result<Self> {
-        let mut name_buf = [0i8; EVIOCGNAME_LEN];
+        let mut name_buf = [0 as libc::c_char; EVIOCGNAME_LEN];
         let request = ((2u64 << 30) | ((EVIOCGNAME_LEN as u64) << 16) | ((b'E' as u64) << 8) | 0x06) as libc::c_ulong;
         let rc = unsafe { libc::ioctl(file.as_raw_fd(), request, name_buf.as_mut_ptr()) };
         if rc < 0 { return Err(io::Error::last_os_error()); }
