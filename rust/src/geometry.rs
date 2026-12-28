@@ -63,3 +63,17 @@ mod tests {
         assert_eq!(a.normalize(100,640),0);
     }
 }
+
+#[cfg(test)]
+mod rotation_tests {
+    use super::*;
+    #[test]
+    fn rotation_keeps_all_coordinates_inside_panel() {
+        for rotation in [Rotation::Deg0,Rotation::Deg90,Rotation::Deg180,Rotation::Deg270] {
+            let mut t=ScreenTransform::r36s_default();t.rotation=rotation;
+            for (x,y) in [(-1800,-1800),(0,0),(1800,1800),(900,-900)] {
+                let (sx,sy)=t.map(x,y);assert!(sx<640&&sy<480);
+            }
+        }
+    }
+}
