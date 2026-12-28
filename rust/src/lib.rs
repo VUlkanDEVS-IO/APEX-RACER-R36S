@@ -37,6 +37,20 @@ mod integration_tests {
     }
 
     #[test]
+    fn move_bursts_are_coalesced_without_losing_edges() {
+        let mut touch = TouchEngine::new(640, 480, 2).unwrap();
+        touch.down(0, 0, 0).unwrap();
+        touch.drain();
+        touch.move_to(0, 10, 10).unwrap();
+        touch.move_to(0, 20, 20).unwrap();
+        touch.move_to(0, 30, 30).unwrap();
+        touch.up(0).unwrap();
+        let events = touch.drain();
+        assert!(matches!(events.as_slice(), [ContactEvent::Move { x: 30, y: 30, .. }, ContactEvent::Up { .. }]));
+        assert!(touch.down(2, 1, 1).is_err());
+    }
+
+    #[test]
     fn keyboard_supports_editing_and_shift() {
         let mut kb = VirtualKeyboard::new();
         kb.press("a"); kb.press("b"); kb.backspace();
