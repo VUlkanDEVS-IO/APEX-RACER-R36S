@@ -1,26 +1,125 @@
-use darkz_apex_input::{mapping::ControlMap, SCREEN_HEIGHT, SCREEN_WIDTH};
+use darkz_apex_input::{
+    evdev::{EvdevEvent,EvdevReader},
+    geometry::{AxisCalibration,ScreenTransform},
+    gestures::{GestureButton,GestureEngine},
+    keyboard::VirtualKeyboard,
+    keyboard_sink::UInputKeyboard,
+    metrics::Metrics,
+    touch::ContactEvent,
+    uinput::UInputTouch,
+    SCREEN_HEIGHT,SCREEN_WIDTH,
+};
+use std::{io,thread,time::{Duration,Instant}};
+const EV_KEY:u16=1; const EV_ABS:u16=3; const EV_SYN:u16=0; const SYN_DROPPED:u16=3;
+const BTN_SOUTH:u16=304; const BTN_EAST:u16=305; const BTN_NORTH:u16=307; const BTN_WEST:u16=308;
+const BTN_TL:u16=310; const BTN_TR:u16=311;
+const KEY_UP:u16=103; const KEY_DOWN:u16=108; const KEY_LEFT:u16=105; const KEY_RIGHT:u16=106;
+const KEY_BACKSPACE:u16=14; const KEY_ENTER:u16=28; const KEY_ESC:u16=1;
 
-fn main() {
-    let map = ControlMap::r36s_go_super();
-    println!("DARKZ Apex Input Rust 0.1.0");
-    println!("target: R36S / ArkOS / {}x{}", SCREEN_WIDTH, SCREEN_HEIGHT);
-    println!("right stick ABS axes: {:?}", map.right_stick_axes());
-
-    if std::env::args().any(|arg| arg == "--probe") {
-        #[cfg(target_os = "linux")]
-        match darkz_apex_input::evdev::EvdevReader::find_go_super() {
-            Ok(device) => {
-                let (vendor, product) = device.vendor_product();
-                println!("controller: {} ({:04x}:{:04x}) at {}", device.name(), vendor, product, device.path().display());
+fn calibration(min:i32,max:i32)->AxisCalibration {
+    let center=(min+max)/2;
+    AxisCalibration{min,center,max,invert:false}
+}
+fn axis_or_default(reader:&EvdevReader,code:u16)->AxisCalibration{
+    reader.axis_info(code).map(|a|calibration(a.min,a.max)).unwrap_or(AxisCalibration{min:-1800,center:0,max:1800,invert:false})
+}
+fn send(engine:&mut GestureEngine,sink:&mut UInputTouch)->io::Result<usize>{
+    let events=engine.drain(); let count=events.len(); if count>0{sink.emit(&events)?;} Ok(count)
+}
+fn run()->Result<(),Box<dyn std::error::Error>>{
+    let mut reader=EvdevReader::find_go_super()?;
+    let name=reader.name().to_owned(); let path=reader.path().display().to_string();
+    let (vendor,product)=reader.vendor_product();
+    println!("[evdev] {name} {vendor:04x}:{product:04x} at {path}");
+    let rx=axis_or_default(&reader,3); let ry=axis_or_default(&reader,4);
+    let lx=axis_or_default(&reader,0); let ly=axis_or_default(&reader,1);
+    let mut transform=ScreenTransform::r36s_default();
+    transform.raw_x=rx; transform.raw_y=ry; transform.raw_y.invert=true;
+    let mut gestures=GestureEngine::new(transform);
+    let mut touch=UInputTouch::create("/dev/uinput",SCREEN_WIDTH,SCREEN_HEIGHT,2)?;
+    let mut keyboard=VirtualKeyboard::new();
+    let mut keyboard_sink=UInputKeyboard::create("/dev/uinput")?;
+    let mut metrics=Metrics::new();
+    let mut primary=false; let mut secondary=false; let mut last_report=Instant::now();
+    let mut last_rx=rx.center; let mut last_ry=ry.center;
+    let mut last_lx=lx.center; let mut last_ly=ly.center;
+    let mut dropped=false;
+    println!("[runtime] Rust evdev -> gesture engine -> Type-B uinput, 640x480; shared evdev (no EVIOCGRAB)");
+    println!("[mapping] B=touch; A=second contact while B held, otherwise touch; X/Y=double tap; R1=drag; L1=keyboard toggle");
+    loop{
+        let mut pfd=libc::pollfd{fd:reader.as_raw_fd(),events:libc::POLLIN,revents:0};
+        let poll_start=Instant::now();
+        let rc=unsafe{libc::poll(&mut pfd,1,8)};
+        if rc<0{
+            let err=io::Error::last_os_error();
+            if err.kind()==io::ErrorKind::Interrupted{continue;} return Err(err.into());
+        }
+        let events=reader.read_available()?;
+        let read_done=Instant::now();
+        for EvdevEvent{event_type,code,value,..} in events.iter().copied(){
+            if event_type==EV_SYN && code==SYN_DROPPED{
+                gestures.release_all(); primary=false; secondary=false; dropped=true; continue;
             }
-            Err(error) => {
-                eprintln!("controller probe failed: {}", error);
-                std::process::exit(2);
+            if event_type==EV_ABS{
+                match code{
+                    3=>{last_rx=value;let (x,y)=transform.map(last_rx,last_ry);gestures.pointer_move(x as i32,y as i32)?;},
+                    4=>{last_ry=value;let (x,y)=transform.map(last_rx,last_ry);gestures.pointer_move(x as i32,y as i32)?;},
+                    0=>{last_lx=value;if secondary{let sx=lx.normalize(last_lx,SCREEN_WIDTH);let sy=ly.normalize(last_ly,SCREEN_HEIGHT);gestures.secondary_move(sx as i32,sy as i32)?;}},
+                    1=>{last_ly=value;if secondary{let sx=lx.normalize(last_lx,SCREEN_WIDTH);let sy=ly.normalize(last_ly,SCREEN_HEIGHT);gestures.secondary_move(sx as i32,sy as i32)?;}},
+                    _=>{}
+                }
+            }else if event_type==EV_KEY{
+                if value==2{continue;}
+                let pressed=value==1;
+                if keyboard.is_visible(){
+                    if pressed{
+                        match code{
+                            KEY_UP=>keyboard.move_cursor(0,-1),KEY_DOWN=>keyboard.move_cursor(0,1),
+                            KEY_LEFT=>keyboard.move_cursor(-1,0),KEY_RIGHT=>keyboard.move_cursor(1,0),
+                            BTN_SOUTH=>keyboard.activate_selected(),KEY_BACKSPACE=>keyboard.backspace(),
+                            KEY_ENTER=>{let result=keyboard.submit();if let darkz_apex_input::keyboard::KeyboardResult::Submit(text)=result{let n=keyboard_sink.type_text(&text)?;println!("[keyboard] injected {n} ASCII characters into focused app");}},
+                            KEY_ESC=>{keyboard.cancel();},
+                            _=>{}
+                        }
+                    }
+                    continue;
+                }
+                match code{
+                    BTN_SOUTH=>{gestures.button(GestureButton::Tap,pressed)?;primary=pressed;},
+                    BTN_EAST=>{
+                        if pressed && primary {gestures.button(GestureButton::SecondaryContact,true)?;secondary=true;}
+                        else if !pressed && secondary {gestures.button(GestureButton::SecondaryContact,false)?;secondary=false;}
+                        else {gestures.button(GestureButton::Tap,pressed)?;}
+                    },
+                    BTN_NORTH|BTN_WEST=>gestures.button(GestureButton::DoubleTap,pressed)?,
+                    BTN_TR=>gestures.button(GestureButton::HoldDrag,pressed)?,
+                    BTN_TL if pressed=>{if keyboard.is_visible(){keyboard.close();}else{keyboard.open();}println!("[keyboard] visible={} (NextOS overlay hook required for rendering)",keyboard.is_visible());},
+                    _=>{}
+                }
             }
         }
-        #[cfg(not(target_os = "linux"))]
-        eprintln!("--probe is only available on Linux");
-    } else {
-        println!("Use --probe on the R36S to identify the physical GO-Super event node.");
+        if dropped{
+            eprintln!("[evdev] SYN_DROPPED: released all virtual contacts; verify controller state before continuing");
+            dropped=false;
+        }
+        gestures.tick()?;
+        let emitted=send(&mut gestures,&mut touch)?;
+        if emitted>0{
+            metrics.record_batch(emitted,read_done.saturating_duration_since(poll_start),0);
+        }
+        if last_report.elapsed()>=Duration::from_secs(5){
+            let m=metrics.snapshot();
+            println!("[metrics] events={} batches={} coalesced={} max_batch={} avg_read_to_emit={}us max_read_to_emit={}us rate={}ev/s",
+                m.events,m.batches,m.coalesced_moves,m.max_batch,m.mean_latency_us,m.max_latency_us,m.events_per_second);
+            last_report=Instant::now();
+        }
+        if rc==0 && emitted==0{thread::yield_now();}
     }
+}
+fn main(){
+    if std::env::args().any(|a|a=="--probe"){
+        match EvdevReader::find_go_super(){Ok(d)=>println!("{} {:04x}:{:04x} {}",d.name(),d.vendor_product().0,d.vendor_product().1,d.path().display()),Err(e)=>{eprintln!("{e}");std::process::exit(2)}}
+        return;
+    }
+    if let Err(e)=run(){eprintln!("[fatal] {e}");std::process::exit(1);}
 }
