@@ -58,6 +58,7 @@ mod integration_tests {
         touch.up(0).unwrap();
         let events = touch.drain();
         assert!(matches!(events.as_slice(), [ContactEvent::Move { x: 30, y: 30, .. }, ContactEvent::Up { .. }]));
+        assert_eq!(touch.take_coalesced_moves(), 2);
         assert!(touch.down(2, 1, 1).is_err());
     }
 
