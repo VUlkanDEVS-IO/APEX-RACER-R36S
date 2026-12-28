@@ -17,14 +17,15 @@ A clean Rust implementation track for the R36S input/compatibility layer. It doe
 - Explicit GO-Super Linux key mapping, separate from SDL indices.
 - Coordinate normalization and panel clamping.
 - Independent Type-B contact lifecycle with unique tracking IDs (up to 10 logical contacts).
+- Linux uinput sink that creates one direct touchscreen, batches contact events into a single SYN_REPORT, and does not create a mouse pointer.
 - Bounded keyboard text/edit/shift/submit model.
 - Deterministic tests for mapping, contacts and text editing.
 
-## Planned Linux backend
+## Remaining Linux backend
 
 1. Enumerate /dev/input/event* and query device name, vendor/product, EV_KEY and EV_ABS capabilities.
 2. Read without EVIOCGRAB by default; handle SYN_DROPPED by resynchronizing state.
-3. Create one uinput Type-B touchscreen (ABS_MT_SLOT, TRACKING_ID, POSITION_X/Y, BTN_TOUCH, INPUT_PROP_DIRECT); no mouse pointer device.
+3. Feed the existing uinput Type-B touchscreen sink from the evdev event loop; no mouse pointer device.
 4. Drain evdev promptly, coalesce only redundant MOVE events, preserve press/release edges and batch changed contacts into one SYN_REPORT.
 5. Implement tap, double tap, hold/drag, pinch, two-finger gestures and guaranteed release on exit/disconnect.
 6. Integrate keyboard rendering and text delivery through NextOS overlay/IME or a supported JNI hook.
