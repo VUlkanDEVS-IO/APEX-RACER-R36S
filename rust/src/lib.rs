@@ -1,5 +1,8 @@
 //! DARKZ Apex input core. Platform I/O is separated from deterministic state machines.
 pub mod keyboard;
+pub mod geometry;
+pub mod gestures;
+pub mod metrics;
 #[cfg(target_os = "linux")]
 pub mod evdev;
 pub mod mapping;
