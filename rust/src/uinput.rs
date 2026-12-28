@@ -59,14 +59,13 @@ impl UInputTouch {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid touchscreen geometry"));
         }
         let file = OpenOptions::new().write(true).open(path)?;
-        ioctl_int(&file, UI_SET_EVBIT, EV_SYN as i32)?;
         ioctl_int(&file, UI_SET_EVBIT, EV_KEY as i32)?;
         ioctl_int(&file, UI_SET_EVBIT, EV_ABS as i32)?;
         ioctl_int(&file, UI_SET_KEYBIT, BTN_TOUCH as i32)?;
         for code in [ABS_MT_SLOT, ABS_MT_TRACKING_ID, ABS_MT_POSITION_X, ABS_MT_POSITION_Y] {
             ioctl_int(&file, UI_SET_ABSBIT, code as i32)?;
         }
-        ioctl_int(&file, UI_SET_PROPBIT, INPUT_PROP_DIRECT)?;
+        if let Err(error)=ioctl_int(&file, UI_SET_PROPBIT, INPUT_PROP_DIRECT) { eprintln!("[warn] INPUT_PROP_DIRECT unavailable: {error}"); }
 
         let mut setup: UInputUserDev = unsafe { mem::zeroed() };
         let name = b"DARKZ Apex Virtual Touchscreen";
