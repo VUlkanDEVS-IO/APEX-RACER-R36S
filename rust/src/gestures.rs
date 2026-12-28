@@ -9,6 +9,7 @@ struct Pointer { x:i32,y:i32,down:bool,last_tap:Option<Instant>,last_emit:Instan
 pub struct GestureEngine {
     transform:ScreenTransform, touch:TouchEngine, pointer:Pointer,
     second_active:bool, pinch_radius:i32, keyboard_toggle:bool,
+    pending_double:Option<Instant>, double_release:Option<Instant>,
 }
 impl GestureEngine {
     pub fn new(transform:ScreenTransform)->Self {
